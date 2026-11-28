@@ -8,6 +8,7 @@ import {
   ItemCarrito,
   LoginResponse,
   Pedido,
+  PreferenciaUsuarioResponse,
   Producto,
   Usuario
 } from './models/cafeteria.models';
@@ -499,13 +500,12 @@ export class App implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.restaurarSesion();
-    this.restaurarFavoritos();
-    this.restaurarPreferenciasPerfil();
     this.cargarExtrasCatalogo();
     this.cargarProductos();
     this.cargarMonitorBarra();
     this.cargarEstadoCocina();
     if (this.estaAutenticado()) {
+      this.cargarPreferenciasUsuario();
       this.cargarPedidos(true);
       if (this.esCafeteria()) {
         this.consultarRecaudacion();
@@ -596,45 +596,131 @@ export class App implements OnInit, OnDestroy {
       });
   }
 
-  private restaurarFavoritos(): void {
-    const raw = localStorage.getItem('cafeteria_favoritos');
-    if (raw) {
-      try {
-        this.favoritosIds.set(JSON.parse(raw));
-      } catch {
-        this.favoritosIds.set([]);
-      }
+  private cargarPreferenciasUsuario(): void {
+    if (!this.estaAutenticado()) {
+      return;
+    }
+    this.api.obtenerMisPreferencias().subscribe({
+      next: (pref) => {
+        const legacyFavsRaw = localStorage.getItem('cafeteria_favoritos');
+        const legacyPago = localStorage.getItem('cafeteria_pref_pago');
+        const legacyCrema = localStorage.getItem('cafeteria_pref_crema');
+
+        const tieneLegacy = !!(legacyFavsRaw || legacyPago || legacyCrema);
+        const servidorVacio =
+          (!pref.favoritosIds || pref.favoritosIds.length === 0) &&
+          !pref.cremaFavorita &&
+          (!pref.metodoPago || pref.metodoPago === 'YAPE');
+
+        if (tieneLegacy && servidorVacio) {
+          let favsMigrados: number[] = [];
+          if (legacyFavsRaw) {
+            try {
+              const parsed = JSON.parse(legacyFavsRaw);
+              if (Array.isArray(parsed)) {
+                favsMigrados = parsed.filter((n) => typeof n === 'number' && n > 0);
+              }
+            } catch {
+              favsMigrados = [];
+            }
+          }
+          const pagoMigrado =
+            legacyPago && ['YAPE', 'PLIN', 'TARJETA'].includes(legacyPago) ? legacyPago : 'YAPE';
+          const cremaMigrada = legacyCrema || '';
+
+          localStorage.removeItem('cafeteria_favoritos');
+          localStorage.removeItem('cafeteria_pref_pago');
+          localStorage.removeItem('cafeteria_pref_crema');
+
+          this.api
+            .actualizarMisPreferencias({
+              favoritosIds: favsMigrados,
+              metodoPago: pagoMigrado,
+              cremaFavorita: cremaMigrada
+            })
+            .subscribe({
+              next: (actualizada) => this.aplicarPreferenciasEnEstado(actualizada),
+              error: () => this.aplicarPreferenciasEnEstado(pref)
+            });
+          return;
+        }
+
+        if (tieneLegacy) {
+          localStorage.removeItem('cafeteria_favoritos');
+          localStorage.removeItem('cafeteria_pref_pago');
+          localStorage.removeItem('cafeteria_pref_crema');
+        }
+        this.aplicarPreferenciasEnEstado(pref);
+      },
+      error: () => {}
+    });
+  }
+
+  private aplicarPreferenciasEnEstado(pref: PreferenciaUsuarioResponse): void {
+    this.favoritosIds.set(pref.favoritosIds || []);
+    if (pref.metodoPago && ['YAPE', 'PLIN', 'TARJETA'].includes(pref.metodoPago)) {
+      this.metodoPago = pref.metodoPago;
+    } else {
+      this.metodoPago = 'YAPE';
+    }
+    const crema = pref.cremaFavorita || '';
+    this.cremaPreferidaPerfil.set(crema);
+    if (crema && !this.cremasSeleccionadas().includes(crema)) {
+      this.cremasSeleccionadas.set([...this.cremasSeleccionadas(), crema]);
     }
   }
 
-  private restaurarPreferenciasPerfil(): void {
-    const pagoPref = localStorage.getItem('cafeteria_pref_pago');
-    if (pagoPref && ['YAPE', 'PLIN', 'TARJETA'].includes(pagoPref)) {
-      this.metodoPago = pagoPref;
+  esFavorito(productoId?: number): boolean {
+    if (!productoId) return false;
+    return this.favoritosIds().includes(productoId);
+  }
+
+  toggleFavorito(productoId?: number, event?: Event): void {
+    event?.stopPropagation();
+    if (!productoId) return;
+    if (!this.estaAutenticado()) {
+      this.abrirModalLogin();
+      this.mostrarMensaje('error', 'Inicia sesión para guardar tus platos favoritos en tu cuenta');
+      return;
     }
-    const cremaPref = localStorage.getItem('cafeteria_pref_crema');
-    if (cremaPref) {
-      this.cremaPreferidaPerfil.set(cremaPref);
-    }
+    const act = this.favoritosIds();
+    const actualizado = act.includes(productoId)
+      ? act.filter((id) => id !== productoId)
+      : [...act, productoId];
+    this.favoritosIds.set(actualizado);
+    this.api.actualizarMisPreferencias({ favoritosIds: actualizado }).subscribe({
+      next: (res) => this.favoritosIds.set(res.favoritosIds || actualizado),
+      error: () => {}
+    });
   }
 
   guardarPreferenciaPagoPerfil(metodo: string): void {
+    if (!['YAPE', 'PLIN', 'TARJETA'].includes(metodo)) return;
     this.metodoPago = metodo;
-    localStorage.setItem('cafeteria_pref_pago', metodo);
-    this.mostrarMensaje('exito', `Método de pago preferido actualizado a ${metodo}`);
+    if (this.estaAutenticado()) {
+      this.api.actualizarMisPreferencias({ metodoPago: metodo }).subscribe({
+        next: () => this.mostrarMensaje('exito', `Método de pago preferido actualizado a ${metodo}`),
+        error: () => this.mostrarMensaje('error', 'No se pudo guardar la preferencia de pago')
+      });
+    }
   }
 
   guardarPreferenciaCremaPerfil(crema: string): void {
     const nueva = this.cremaPreferidaPerfil() === crema ? '' : crema;
     this.cremaPreferidaPerfil.set(nueva);
-    localStorage.setItem('cafeteria_pref_crema', nueva);
     if (nueva && !this.cremasSeleccionadas().includes(nueva)) {
       this.cremasSeleccionadas.set([...this.cremasSeleccionadas(), nueva]);
     }
-    this.mostrarMensaje(
-      'exito',
-      nueva ? `Crema favorita configurada: ${nueva}` : 'Preferencia de crema limpiada'
-    );
+    if (this.estaAutenticado()) {
+      this.api.actualizarMisPreferencias({ cremaFavorita: nueva }).subscribe({
+        next: () =>
+          this.mostrarMensaje(
+            'exito',
+            nueva ? `Crema favorita configurada: ${nueva}` : 'Preferencia de crema limpiada'
+          ),
+        error: () => this.mostrarMensaje('error', 'No se pudo guardar la preferencia de crema')
+      });
+    }
   }
 
   agregarDesdePerfil(producto?: Producto): void {
@@ -646,22 +732,6 @@ export class App implements OnInit, OnDestroy {
     }
     this.mostrarModalPassword.set(false);
     this.vistaActiva.set('CATALOGO');
-  }
-
-  esFavorito(productoId?: number): boolean {
-    if (!productoId) return false;
-    return this.favoritosIds().includes(productoId);
-  }
-
-  toggleFavorito(productoId?: number, event?: Event): void {
-    event?.stopPropagation();
-    if (!productoId) return;
-    const act = this.favoritosIds();
-    const actualizado = act.includes(productoId)
-      ? act.filter((id) => id !== productoId)
-      : [...act, productoId];
-    this.favoritosIds.set(actualizado);
-    localStorage.setItem('cafeteria_favoritos', JSON.stringify(actualizado));
   }
 
   cargarMonitorBarra(): void {
@@ -972,6 +1042,7 @@ export class App implements OnInit, OnDestroy {
     this.loginPassword = '';
     this.cargando.set(false);
     this.estadosPreviosPedidos.clear();
+    this.cargarPreferenciasUsuario();
     this.cargarProductos();
     this.cargarPedidos(false);
     if (resp.rol === 'CAFETERIA') {
@@ -1033,8 +1104,14 @@ export class App implements OnInit, OnDestroy {
     localStorage.removeItem('cafeteria_session');
     this.sesion.set(null);
     this.pedidos.set([]);
+    this.favoritosIds.set([]);
+    this.cremaPreferidaPerfil.set('');
+    this.metodoPago = 'YAPE';
     this.estadosPreviosPedidos.clear();
     this.vaciarCarrito();
+    if (this.categoriaSeleccionada() === 'FAVORITOS') {
+      this.categoriaSeleccionada.set('TODOS');
+    }
     this.vistaActiva.set('CATALOGO');
     this.mostrarMensaje('exito', 'Has cerrado sesión correctamente');
   }

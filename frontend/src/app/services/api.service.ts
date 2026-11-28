@@ -6,6 +6,7 @@ import {
   ExtraCatalogo,
   LoginResponse,
   Pedido,
+  PreferenciaUsuarioResponse,
   Producto,
   SolicitudPedidoDTO,
   Usuario
@@ -35,6 +36,15 @@ export class ApiService {
       passwordActual,
       passwordNueva
     });
+  }
+
+  // Preferencias por usuario en base de datos
+  obtenerMisPreferencias(): Observable<PreferenciaUsuarioResponse> {
+    return this.http.get<PreferenciaUsuarioResponse>(`${this.baseUrl}/preferencias/me`);
+  }
+
+  actualizarMisPreferencias(cambios: Partial<PreferenciaUsuarioResponse>): Observable<PreferenciaUsuarioResponse> {
+    return this.http.put<PreferenciaUsuarioResponse>(`${this.baseUrl}/preferencias/me`, cambios);
   }
 
   // Productos y Catálogo

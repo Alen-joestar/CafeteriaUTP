@@ -274,6 +274,42 @@ class CafeteriaApplicationTests {
     }
 
     @Test
+    void preferenciasDeUsuarioEstanAisladasPorCuentaEnBaseDeDatos() throws Exception {
+        Usuario est1 = crearEstudiante();
+        Usuario est2 = crearEstudiante();
+        String token1 = iniciarSesion(est1.getCodigo(), STUDENT_PASSWORD);
+        String token2 = iniciarSesion(est2.getCodigo(), STUDENT_PASSWORD);
+
+        mockMvc.perform(conToken(get("/api/preferencias/me"), token1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(est1.getId()))
+                .andExpect(jsonPath("$.metodoPago").value("YAPE"))
+                .andExpect(jsonPath("$.favoritosIds").isEmpty());
+
+        String updateEst1 = """
+                {"favoritosIds":[1,3],"metodoPago":"PLIN","cremaFavorita":"Ají de la casa","tema":"dark","onboardingVisto":true}
+                """;
+        mockMvc.perform(conToken(put("/api/preferencias/me")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateEst1), token1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.metodoPago").value("PLIN"))
+                .andExpect(jsonPath("$.cremaFavorita").value("Ají de la casa"))
+                .andExpect(jsonPath("$.favoritosIds[0]").value(1))
+                .andExpect(jsonPath("$.favoritosIds[1]").value(3))
+                .andExpect(jsonPath("$.tema").value("dark"))
+                .andExpect(jsonPath("$.onboardingVisto").value(true));
+
+        // El segundo estudiante tiene sus propias preferencias limpias, sin ver las del primero
+        mockMvc.perform(conToken(get("/api/preferencias/me"), token2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuarioId").value(est2.getId()))
+                .andExpect(jsonPath("$.metodoPago").value("YAPE"))
+                .andExpect(jsonPath("$.cremaFavorita").value(""))
+                .andExpect(jsonPath("$.favoritosIds").isEmpty());
+    }
+
+    @Test
     void cafeteriaPuedeActualizarYEliminarPedido() throws Exception {
         MvcResult creado = mockMvc.perform(comoAdmin(post("/api/pedidos")
                 .contentType(MediaType.APPLICATION_JSON)

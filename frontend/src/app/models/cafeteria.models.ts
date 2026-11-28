@@ -93,6 +93,15 @@ export interface ItemCarrito {
   cantidad: number;
 }
 
+export interface PreferenciaUsuarioResponse {
+  usuarioId: number;
+  favoritosIds: number[];
+  metodoPago: string;
+  cremaFavorita: string;
+  tema?: string;
+  onboardingVisto?: boolean;
+}
+
 export interface ArqueoCajaResponse {
   fecha: string;
   totalRecaudado: number;
