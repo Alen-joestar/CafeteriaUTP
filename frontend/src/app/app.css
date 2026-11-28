@@ -1351,3 +1351,227 @@
   color: var(--ink);
 }
 
+/* ==================== COMPONENTES AUXILIARES DE NAVEGACIÓN MÓVIL / TABLET ==================== */
+.bottom-nav {
+  display: none;
+}
+
+.mobile-drawer-close {
+  display: none;
+}
+
+.ticket-backdrop-mobile {
+  display: none;
+}
+
+/* ==================== DISEÑO RESPONSIVE (TABLET <= 1200px Y CELULAR <= 900px / <= 600px) ==================== */
+@media (max-width: 1200px) {
+  .app-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .center-stage {
+    padding: 22px 22px 92px;
+  }
+
+  .dome-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 18px;
+  }
+
+  .admin-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ticket-backdrop-mobile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 20, 19, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 1500;
+  }
+
+  .ticket-dock {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(390px, 92vw);
+    height: 100vh;
+    z-index: 1600;
+    transform: translateX(105%);
+    transition: transform 0.25s ease;
+    box-shadow: -12px 0 32px rgba(20, 20, 19, 0.25);
+  }
+
+  .ticket-dock.abierto {
+    transform: translateX(0);
+  }
+
+  .mobile-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    border: 1.5px solid var(--ink);
+    background: var(--bg-warm);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--ink);
+    color: #fff;
+    border-top: 2px solid var(--utp-red);
+    z-index: 1550;
+    padding: 6px 8px;
+    box-shadow: 0 -8px 24px rgba(20, 20, 19, 0.22);
+  }
+
+  .bottom-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: #D5CFC2;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 6px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .bottom-nav-btn.active {
+    background: var(--utp-red);
+    color: #fff;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .center-stage {
+    padding: 16px 14px 96px;
+  }
+
+  .arch-hero {
+    grid-template-columns: 1fr;
+    padding: 20px 18px;
+    border-radius: 26px 26px 0 26px;
+  }
+
+  .hero-circle-stat {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+  }
+
+  .filter-toolbar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    border-radius: 20px;
+    margin-bottom: 38px;
+  }
+
+  .comandas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stepper-track {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .prod-crud-row {
+    flex-wrap: wrap;
+  }
+
+  .prod-crud-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .ticket-dock {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 86vh;
+    border-left: none;
+    border-top: 2px solid var(--ink);
+    border-radius: 28px 28px 0 0;
+    padding: 14px 12px 74px;
+    transform: translateY(105%);
+  }
+
+  .ticket-dock.abierto {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .dome-grid {
+    grid-template-columns: 1fr;
+    gap: 46px 14px;
+  }
+
+  .admin-kpi-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .scanner-bar {
+    border-radius: 20px;
+    padding: 12px;
+  }
+
+  .scanner-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .modal-overlay {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .modal-dome {
+    max-width: 100%;
+    max-height: 94vh;
+    border-radius: 32px 32px 0 0;
+    padding: 22px 16px;
+  }
+
+  .toast {
+    left: 12px;
+    right: 12px;
+    top: 12px;
+    max-width: none;
+  }
+}
+
+

@@ -8,9 +8,20 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   standalone: true,
   imports: [CommonModule, FormsModule],
   encapsulation: ViewEncapsulation.None,
-  host: { class: 'ticket-dock' },
+  host: {
+    class: 'ticket-dock',
+    '[class.abierto]': 'store.mostrarCarrito()'
+  },
   template: `
     <div class="paper-receipt">
+      <button
+        type="button"
+        class="mobile-drawer-close"
+        (click)="store.mostrarCarrito.set(false)"
+        aria-label="Cerrar panel de ticket"
+      >
+        <span>▾ Ocultar Ticket</span>
+      </button>
       @if (store.esCafeteria()) {
         <div class="receipt-head">
           <h3>

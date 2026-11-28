@@ -39,7 +39,84 @@
   </main>
 
   <!-- COLUMNA 3: TICKET DE COMPRA (ESTUDIANTE) O MONITOR DE CAJA (ADMIN) -->
+  @if (store.mostrarCarrito()) {
+    <div class="ticket-backdrop-mobile" (click)="store.mostrarCarrito.set(false)"></div>
+  }
   <app-ticket-dock />
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR (TABLET Y CELULAR <= 1200px) -->
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+    <button
+      type="button"
+      class="bottom-nav-btn"
+      [class.active]="store.vistaActiva() === 'CATALOGO' && !store.mostrarCarrito()"
+      (click)="store.mostrarCarrito.set(false); store.cambiarVista('CATALOGO')"
+    >
+      <svg class="icon-sm" viewBox="0 0 24 24">
+        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+        <path d="M7 2v20" />
+        <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+      </svg>
+      <span>Carta</span>
+    </button>
+
+    @if (!store.esCafeteria()) {
+      <button
+        type="button"
+        class="bottom-nav-btn"
+        [class.active]="store.vistaActiva() === 'MIS_PEDIDOS' && !store.mostrarCarrito()"
+        (click)="store.mostrarCarrito.set(false); store.cambiarVista('MIS_PEDIDOS')"
+      >
+        <svg class="icon-sm" viewBox="0 0 24 24">
+          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+          <path d="M13 5v2" />
+          <path d="M13 17v2" />
+          <path d="M13 11v2" />
+        </svg>
+        <span>Pedidos ({{ store.pedidosEnCurso().length }})</span>
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="bottom-nav-btn"
+        [class.active]="store.vistaActiva() === 'ADMIN' && !store.mostrarCarrito()"
+        (click)="store.mostrarCarrito.set(false); store.cambiarVista('ADMIN')"
+      >
+        <svg class="icon-sm" viewBox="0 0 24 24">
+          <rect width="7" height="9" x="3" y="3" rx="1" />
+          <rect width="7" height="5" x="14" y="3" rx="1" />
+          <rect width="7" height="9" x="14" y="12" rx="1" />
+          <rect width="7" height="5" x="3" y="16" rx="1" />
+        </svg>
+        <span>Cocina ({{ store.pedidosEnCurso().length }})</span>
+      </button>
+    }
+
+    <button
+      type="button"
+      class="bottom-nav-btn"
+      [class.active]="store.mostrarCarrito()"
+      (click)="store.mostrarCarrito.set(!store.mostrarCarrito())"
+    >
+      <svg class="icon-sm" viewBox="0 0 24 24">
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+      </svg>
+      <span>{{ store.esCafeteria() ? 'Monitor' : 'Ticket (' + store.totalItemsCarrito() + ')' }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="bottom-nav-btn"
+      (click)="store.mostrarCarrito.set(false); store.estaAutenticado() ? store.abrirModalCambioPassword() : store.abrirModalLogin()"
+    >
+      <svg class="icon-sm" viewBox="0 0 24 24">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+      <span>{{ store.estaAutenticado() ? 'Mi Perfil' : 'Ingresar' }}</span>
+    </button>
+  </nav>
 
   <!-- MODALES DEL SISTEMA -->
   <app-pasarela-modal />
