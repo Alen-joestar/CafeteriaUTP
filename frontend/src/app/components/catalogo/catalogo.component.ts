@@ -1,0 +1,190 @@
+import { CommonModule } from '@angular/common';
+import { Component, ViewEncapsulation, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CafeteriaStore } from '../../state/cafeteria.store';
+
+@Component({
+  selector: 'app-catalogo',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <section>
+      @if (!store.cocinaAbierta()) {
+        <div
+          style="background: var(--utp-red); color: #fff; border-radius: 18px; padding: 12px 20px; margin-bottom: 18px; font-family: 'Space Mono', monospace; font-size: 0.78rem; font-weight: 700;"
+        >
+          AVISO OPERATIVO: La recepción de órdenes en cocina se encuentra en pausa temporal ({{ store.motivoPausaCocina() }}).
+        </div>
+      }
+
+      <div class="arch-hero">
+        <div>
+          <span class="arch-hero-tag">
+            <svg class="icon-sm" viewBox="0 0 24 24">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+            <span>ATENCIÓN UNIVERSITARIA SIN COLAS · UTP PAY & QR</span>
+          </span>
+          <h2>Platos recién hechos, directo a tu ticket digital.</h2>
+          <p>
+            Selecciona tus platos, personaliza tus cremas, programa tu hora de recreo y recoge en
+            barra presentando tu código QR o PIN de seguridad.
+          </p>
+        </div>
+        <div class="hero-circle-stat" title="Calculado en vivo según la cola actual en cocina">
+          <strong>~{{ store.tiempoEstimadoMinutos() }}m</strong>
+          <span>TIEMPO EN BARRA</span>
+        </div>
+      </div>
+
+      <!-- Barra de filtros equilibrada: Botón Todos + Desplegable de Categorías + Buscador -->
+      <div class="filter-toolbar">
+        <button
+          type="button"
+          class="btn-all-reset"
+          [class.active]="store.categoriaSeleccionada() === 'TODOS' && !store.busquedaProducto()"
+          (click)="store.resetearFiltroTodos()"
+        >
+          <svg class="icon-sm" viewBox="0 0 24 24">
+            <rect width="7" height="7" x="3" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="14" rx="1" />
+            <rect width="7" height="7" x="3" y="14" rx="1" />
+          </svg>
+          <span>Todos</span>
+        </button>
+
+        <div class="select-category-wrap">
+          <svg class="icon-sm" viewBox="0 0 24 24">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+          <select
+            [ngModel]="store.categoriaSeleccionada()"
+            (ngModelChange)="store.cambiarCategoriaSelect($event)"
+          >
+            <option value="TODOS">Categoría: Todas</option>
+            <option value="FAVORITOS">★ Mis Favoritos ({{ store.favoritosIds().length }})</option>
+            <option value="SANDWICH">Sándwiches</option>
+            <option value="ANTOJITOS">Antojitos</option>
+            <option value="BEBIDAS">Bebidas</option>
+            <option value="ENDULZATE">Endúlzate (Postres)</option>
+          </select>
+          <svg class="icon-sm select-chevron" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </div>
+
+        <div class="search-box-balanced">
+          <svg class="icon-sm" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Buscar plato o bebida (ej. chicharrón, café, alitas)..."
+            [ngModel]="store.busquedaProducto()"
+            (ngModelChange)="store.busquedaProducto.set($event)"
+          />
+        </div>
+      </div>
+
+      <!-- Grilla de Platos Circulares Flotantes sobre Cúpula/Arco (3 columnas fijas) -->
+      <div class="dome-grid">
+        @for (p of store.productosFiltrados(); track p.id) {
+          <article
+            class="dome-card"
+            [class.agotado]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
+          >
+            <button
+              type="button"
+              class="fav-orb"
+              [class.active]="store.esFavorito(p.id)"
+              title="Marcar/desmarcar plato favorito"
+              (click)="store.toggleFavorito(p.id, $event)"
+            >
+              ★
+            </button>
+
+            <span
+              class="stock-orb"
+              [class.out]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
+              [class.low]="p.disponible && p.stock !== null && p.stock !== undefined && p.stock > 0 && p.stock <= 5"
+            >
+              @if (!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)) {
+                AGOTADO
+              } @else if (p.stock !== null && p.stock !== undefined && p.stock <= 5) {
+                ¡ÚLTIMOS {{ p.stock }}!
+              } @else {
+                STOCK {{ p.stock ?? '∞' }}
+              }
+            </span>
+
+            <div class="floating-plate">
+              <img
+                [src]="p.imagenUrl || store.imagenPorDefecto(p.categoria)"
+                [alt]="p.nombre"
+                loading="lazy"
+              />
+            </div>
+
+            <span class="cat-mini-label">{{ p.categoria }}</span>
+            <h3>{{ p.nombre }}</h3>
+            <p style="margin-bottom: 6px;">{{ p.descripcion || 'Preparado al instante en cafetería.' }}</p>
+            <div
+              class="font-mono"
+              style="font-size: 0.65rem; color: var(--muted); background: var(--bg-warm); padding: 3px 8px; border-radius: 99px; margin: 0 auto 12px; width: fit-content;"
+            >
+              {{ store.obtenerEtiquetaNutricional(p) }}
+            </div>
+
+            <div class="dome-footer">
+              <span class="price-mono">S/ {{ p.precio | number: '1.2-2' }}</span>
+              @if (store.esCafeteria()) {
+                <button
+                  type="button"
+                  class="btn-add-dome"
+                  (click)="store.abrirModalEditarProducto(p)"
+                >
+                  <span>Editar Plato</span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-add-dome"
+                  [disabled]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
+                  (click)="store.agregarAlCarrito(p)"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                  <span>
+                    {{
+                      !p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)
+                        ? 'Sin Stock'
+                        : 'Al Ticket'
+                    }}
+                  </span>
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-ticket-box">
+            <h3 style="margin-bottom: 6px;">No encontramos platos con ese filtro</h3>
+            <p style="color: var(--muted); font-size: 0.86rem; margin-bottom: 14px;">
+              Prueba seleccionando otra categoría o restableciendo el buscador.
+            </p>
+            <button type="button" class="btn-add-dome" (click)="store.resetearFiltroTodos()">
+              Ver toda la carta
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+  `
+})
+export class CatalogoComponent {
+  readonly store = inject(CafeteriaStore);
+}
