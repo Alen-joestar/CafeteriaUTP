@@ -11,8 +11,18 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   template: `
     @if (store.mostrarModalPassword()) {
       <div class="modal-overlay" (click)="store.mostrarModalPassword.set(false)">
-        <div class="modal-dome" (click)="$event.stopPropagation()">
-          <span class="arch-hero-tag">MI PERFIL UNIVERSITARIO · UTP</span>
+        <div class="modal-dome" role="dialog" aria-modal="true" aria-label="Mi Perfil Universitario" (click)="$event.stopPropagation()">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="arch-hero-tag">MI PERFIL UNIVERSITARIO · UTP</span>
+            <button
+              type="button"
+              class="action-pill"
+              (click)="store.alternarTema()"
+              aria-label="Cambiar entre modo claro y modo oscuro"
+            >
+              <span>{{ store.temaActual() === 'dark' ? '☀ Modo Claro' : '☾ Modo Oscuro' }}</span>
+            </button>
+          </div>
 
           <div style="margin: 8px 0 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--line);">
             <h3 style="margin-bottom: 2px;">{{ store.sesion()?.nombreCompleto || store.sesion()?.codigo }}</h3>

@@ -11,7 +11,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   template: `
     @if (store.mostrarModalPasarela()) {
       <div class="modal-overlay" (click)="store.mostrarModalPasarela.set(false)">
-        <div class="modal-dome" (click)="$event.stopPropagation()">
+        <div class="modal-dome" role="dialog" aria-modal="true" aria-label="Pasarela de pago UTP Pay" (click)="$event.stopPropagation()">
           <span class="arch-hero-tag" style="margin-bottom: 8px;">
             PASARELA SEGURA · UTP PAY ({{ store.metodoPago }})
           </span>

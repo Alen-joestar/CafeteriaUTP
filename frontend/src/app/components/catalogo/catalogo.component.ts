@@ -18,6 +18,28 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
         </div>
       }
 
+      @if (store.mostrarGuiaOnboarding() && store.estaAutenticado() && !store.esCafeteria()) {
+        <div class="onboarding-banner" role="region" aria-label="Guía rápida de primer uso">
+          <div>
+            <strong style="font-size: 0.88rem; display: block; margin-bottom: 6px;">
+              ¡Bienvenido(a) a tu Cafetería Digital UTP! Pide sin hacer cola en 3 pasos:
+            </strong>
+            <div class="onboarding-steps">
+              <span class="onboarding-step-pill"><strong>1.</strong> Elige tus platos y arma tu Combo UTP</span>
+              <span class="onboarding-step-pill"><strong>2.</strong> Paga al instante con QR UTP Pay</span>
+              <span class="onboarding-step-pill"><strong>3.</strong> Recoge en barra con tu QR o PIN de 4 dígitos</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="action-pill"
+            (click)="store.cerrarGuiaOnboarding()"
+          >
+            <span>Entendido ✓</span>
+          </button>
+        </div>
+      }
+
       <div class="arch-hero">
         <div>
           <span class="arch-hero-tag">
@@ -90,21 +112,35 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
       </div>
 
       <!-- Grilla de Platos Circulares Flotantes sobre Cúpula/Arco (3 columnas fijas) -->
-      <div class="dome-grid">
-        @for (p of store.productosFiltrados(); track p.id) {
-          <article
-            class="dome-card"
-            [class.agotado]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
-          >
-            <button
-              type="button"
-              class="fav-orb"
-              [class.active]="store.esFavorito(p.id)"
-              title="Marcar/desmarcar plato favorito"
-              (click)="store.toggleFavorito(p.id, $event)"
+      @if (store.cargandoProductos() && store.productos().length === 0) {
+        <div class="dome-grid" aria-busy="true" aria-label="Cargando platos de la carta">
+          @for (sk of [1, 2, 3, 4, 5, 6]; track sk) {
+            <article class="dome-card skeleton-card">
+              <div class="skeleton-circle"></div>
+              <div class="skeleton-line" style="width: 45%;"></div>
+              <div class="skeleton-line" style="width: 75%; height: 16px;"></div>
+              <div class="skeleton-line" style="width: 85%;"></div>
+              <div class="skeleton-line" style="width: 60%; margin-bottom: 16px;"></div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="dome-grid">
+          @for (p of store.productosFiltrados(); track p.id) {
+            <article
+              class="dome-card"
+              [class.agotado]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
             >
-              ★
-            </button>
+              <button
+                type="button"
+                class="fav-orb"
+                [class.active]="store.esFavorito(p.id)"
+                title="Marcar/desmarcar plato favorito"
+                [attr.aria-label]="'Marcar o desmarcar favorito ' + p.nombre"
+                (click)="store.toggleFavorito(p.id, $event)"
+              >
+                ★
+              </button>
 
             <span
               class="stock-orb"
@@ -181,7 +217,8 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             </button>
           </div>
         }
-      </div>
+        </div>
+      }
     </section>
   `
 })

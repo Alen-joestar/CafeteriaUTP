@@ -11,7 +11,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   template: `
     @if (store.mostrarModalAuth()) {
       <div class="modal-overlay" (click)="store.mostrarModalAuth.set(false)">
-        <div class="modal-dome" (click)="$event.stopPropagation()">
+        <div class="modal-dome" role="dialog" aria-modal="true" aria-label="Acceso Universitario UTP" (click)="$event.stopPropagation()">
           <div class="auth-mode-switch" style="flex-wrap: wrap; justify-content: space-between; align-items: center;">
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button

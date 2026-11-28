@@ -1,7 +1,7 @@
 <div class="app-layout">
   <!-- Notificación Toast -->
   @if (store.notificacion(); as notif) {
-    <div class="toast" [class.toast-error]="notif.tipo === 'error'">
+    <div class="toast" [class.toast-error]="notif.tipo === 'error'" role="status" aria-live="polite">
       @if (notif.tipo === 'exito') {
         <svg class="icon-sm" viewBox="0 0 24 24">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
@@ -15,6 +15,15 @@
         </svg>
       }
       <span>{{ notif.texto }}</span>
+      @if (notif.puedeDeshacer) {
+        <button
+          type="button"
+          class="toast-undo-btn"
+          (click)="store.deshacerEliminacionCarrito()"
+        >
+          Deshacer
+        </button>
+      }
     </div>
   }
 

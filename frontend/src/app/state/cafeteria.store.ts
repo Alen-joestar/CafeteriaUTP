@@ -71,12 +71,17 @@ export class CafeteriaStore {
   passActual = '';
   passNueva = '';
 
-  // Notificaciones Toast, Audio en Tiempo Real y Estado Operativo de Cocina
-  notificacion = signal<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
+  // Notificaciones Toast (con opción Deshacer), Audio en Tiempo Real, Tema y Estado Operativo de Cocina
+  notificacion = signal<{ tipo: 'exito' | 'error'; texto: string; puedeDeshacer?: boolean } | null>(null);
+  ultimoItemEliminado = signal<ItemCarrito | null>(null);
   cargando = signal(false);
+  cargandoProductos = signal(false);
+  cargandoPedidos = signal(false);
   alertasSonorasActivas = signal(true);
   cocinaAbierta = signal(true);
   motivoPausaCocina = signal('Pausa operativa por cambio de turno');
+  temaActual = signal<'light' | 'dark'>('light');
+  mostrarGuiaOnboarding = signal(false);
 
   // Catálogo, Filtros y Platos Favoritos
   productos = signal<Producto[]>([]);
@@ -515,6 +520,7 @@ export class CafeteriaStore {
   formUsuario: Usuario = this.nuevoFormUsuario();
 
   inicializarApp(): void {
+    this.restaurarTemaInicial();
     this.restaurarSesion();
     this.cargarExtrasCatalogo();
     this.cargarProductos();
@@ -530,6 +536,109 @@ export class CafeteriaStore {
     this.verificarParametroQrUrl();
     this.iniciarSuscripcionSse();
     this.iniciarPollingTiempoReal();
+  }
+
+  private restaurarTemaInicial(): void {
+    try {
+      const guardado = localStorage.getItem('cafeteria_theme');
+      if (guardado === 'dark' || guardado === 'light') {
+        this.aplicarTemaDom(guardado);
+        return;
+      }
+      if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        this.aplicarTemaDom('dark');
+      } else {
+        this.aplicarTemaDom('light');
+      }
+    } catch {
+      this.aplicarTemaDom('light');
+    }
+  }
+
+  private aplicarTemaDom(tema: 'light' | 'dark'): void {
+    this.temaActual.set(tema);
+    try {
+      localStorage.setItem('cafeteria_theme', tema);
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-theme', tema);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  alternarTema(): void {
+    const nuevo: 'light' | 'dark' = this.temaActual() === 'dark' ? 'light' : 'dark';
+    this.aplicarTemaDom(nuevo);
+    if (this.estaAutenticado()) {
+      this.api.actualizarMisPreferencias({ tema: nuevo }).subscribe({
+        next: () => {},
+        error: () => {}
+      });
+    }
+  }
+
+  cerrarGuiaOnboarding(): void {
+    this.mostrarGuiaOnboarding.set(false);
+    if (this.estaAutenticado()) {
+      this.api.actualizarMisPreferencias({ onboardingVisto: true }).subscribe({
+        next: () => {},
+        error: () => {}
+      });
+    }
+  }
+
+  cerrarModalActivoPorTeclaEscape(): void {
+    if (this.pedidoPorCancelar()) {
+      this.pedidoPorCancelar.set(null);
+    } else if (this.registroPorEliminar()) {
+      this.registroPorEliminar.set(null);
+    } else if (this.pedidoIncidenciaModal()) {
+      this.pedidoIncidenciaModal.set(null);
+    } else if (this.productoKardexModal()) {
+      this.productoKardexModal.set(null);
+    } else if (this.boletoVerificadoQr()) {
+      this.boletoVerificadoQr.set(null);
+    } else if (this.pedidoQrActiva()) {
+      this.pedidoQrActiva.set(null);
+    } else if (this.pedidoBoletaActiva()) {
+      this.pedidoBoletaActiva.set(null);
+    } else if (this.mostrarModalPasarela()) {
+      this.mostrarModalPasarela.set(false);
+    } else if (this.mostrarModalProducto()) {
+      this.mostrarModalProducto.set(false);
+    } else if (this.mostrarModalUsuario()) {
+      this.mostrarModalUsuario.set(false);
+    } else if (this.mostrarModalAuth()) {
+      this.mostrarModalAuth.set(false);
+    } else if (this.mostrarModalPassword()) {
+      this.mostrarModalPassword.set(false);
+    } else if (this.mostrarCarrito()) {
+      this.mostrarCarrito.set(false);
+    }
+  }
+
+  solicitarPermisoNotificacionNavegador(): void {
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private emitirNotificacionNavegador(titulo: string, cuerpo: string): void {
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification(titulo, {
+          body: cuerpo,
+          tag: 'cafeteria-utp-alerta'
+        });
+      }
+    } catch {
+      // ignore
+    }
   }
 
   detenerApp(): void {
@@ -720,6 +829,14 @@ export class CafeteriaStore {
     if (crema && !this.cremasSeleccionadas().includes(crema)) {
       this.cremasSeleccionadas.set([...this.cremasSeleccionadas(), crema]);
     }
+    if (pref.tema === 'dark' || pref.tema === 'light') {
+      this.aplicarTemaDom(pref.tema);
+    }
+    if (!this.esCafeteria() && !pref.onboardingVisto) {
+      this.mostrarGuiaOnboarding.set(true);
+    } else {
+      this.mostrarGuiaOnboarding.set(false);
+    }
   }
 
   esFavorito(productoId?: number): boolean {
@@ -853,13 +970,33 @@ export class CafeteriaStore {
     }
   }
 
-  mostrarMensaje(tipo: 'exito' | 'error', texto: string): void {
-    this.notificacion.set({ tipo, texto });
+  mostrarMensaje(tipo: 'exito' | 'error', texto: string, puedeDeshacer = false): void {
+    this.notificacion.set({ tipo, texto, puedeDeshacer });
+    const duracion = puedeDeshacer ? 5000 : 3800;
     setTimeout(() => {
       if (this.notificacion()?.texto === texto) {
         this.notificacion.set(null);
       }
-    }, 3800);
+    }, duracion);
+  }
+
+  deshacerEliminacionCarrito(): void {
+    const eliminado = this.ultimoItemEliminado();
+    if (!eliminado) return;
+    this.ultimoItemEliminado.set(null);
+    this.notificacion.set(null);
+    const actual = [...this.carrito()];
+    const idx = actual.findIndex((i) => i.producto.id === eliminado.producto.id);
+    if (idx >= 0) {
+      actual[idx] = {
+        ...actual[idx],
+        cantidad: Math.min(10, actual[idx].cantidad + eliminado.cantidad)
+      };
+    } else {
+      actual.push(eliminado);
+    }
+    this.carrito.set(actual);
+    this.mostrarMensaje('exito', `${eliminado.producto.nombre} restaurado en tu ticket`);
   }
 
   resetearFiltroTodos(): void {
@@ -1124,6 +1261,8 @@ export class CafeteriaStore {
     this.historialPage.set(0);
     this.historialTotalElements.set(0);
     this.historialHasMore.set(false);
+    this.mostrarGuiaOnboarding.set(false);
+    this.ultimoItemEliminado.set(null);
     this.metodoPago = 'YAPE';
     this.estadosPreviosPedidos.clear();
     this.vaciarCarrito();
@@ -1224,9 +1363,16 @@ export class CafeteriaStore {
 
   // ================= PRODUCTOS Y CARRITO =================
   cargarProductos(): void {
+    if (this.productos().length === 0) {
+      this.cargandoProductos.set(true);
+    }
     this.api.listarProductos().subscribe({
-      next: (lista) => this.productos.set(lista),
+      next: (lista) => {
+        this.cargandoProductos.set(false);
+        this.productos.set(lista);
+      },
       error: () => {
+        this.cargandoProductos.set(false);
         if (this.productos().length === 0) {
           this.mostrarMensaje('error', 'No se pudo conectar con el servidor backend');
         }
@@ -1287,7 +1433,10 @@ export class CafeteriaStore {
     const item = actual[idx];
     const nuevaCant = item.cantidad + delta;
     if (nuevaCant <= 0) {
+      const quitado = actual[idx];
       actual.splice(idx, 1);
+      this.ultimoItemEliminado.set({ ...quitado, cantidad: 1 });
+      this.mostrarMensaje('exito', `${quitado.producto.nombre} quitado del ticket`, true);
     } else {
       if (nuevaCant > 10) {
         this.mostrarMensaje('error', 'El máximo permitido por plato en un mismo ticket es de 10 unidades');
@@ -1436,6 +1585,7 @@ export class CafeteriaStore {
         this.mensajePedido = '';
         this.modoHorarioRecojo.set('INMEDIATO');
         this.canjearPuntosUtp.set(false);
+        this.solicitarPermisoNotificacionNavegador();
         this.reproducirCampanaSonora('nuevo');
         this.mostrarMensaje(
           'exito',
@@ -1539,12 +1689,16 @@ export class CafeteriaStore {
 
   cargarPedidos(esCargaInicial = false): void {
     if (!this.estaAutenticado()) return;
+    if (esCargaInicial && this.pedidos().length === 0) {
+      this.cargandoPedidos.set(true);
+    }
     if (!this.esCafeteria()) {
       this.cargarResumenCliente();
       this.cargarHistorialPaginado(true);
     }
     this.api.listarPedidos().subscribe({
       next: (lista) => {
+        this.cargandoPedidos.set(false);
         if (!esCargaInicial && this.estadosPreviosPedidos.size > 0) {
           for (const p of lista) {
             const previo = this.estadosPreviosPedidos.get(p.id);
@@ -1554,9 +1708,17 @@ export class CafeteriaStore {
                 'exito',
                 `¡CAMPANA EN BARRA! El boleto #${p.codigo} ya está LISTO PARA RECOGER`
               );
+              this.emitirNotificacionNavegador(
+                `¡Tu pedido #${p.codigo} está LISTO!`,
+                `Pasa por la barra de Cafetería UTP con tu PIN ${p.pinEntrega || '2026'}`
+              );
             } else if (!previo && this.esCafeteria() && p.estado === 'NUEVO') {
               this.reproducirCampanaSonora('nuevo');
               this.mostrarMensaje('exito', `Nueva comanda recibida en cocina: #${p.codigo}`);
+              this.emitirNotificacionNavegador(
+                `Nueva comanda #${p.codigo}`,
+                `Cliente: ${p.nombreCliente || p.codigoCliente || 'Estudiante UTP'}`
+              );
             }
           }
         }
@@ -1567,6 +1729,7 @@ export class CafeteriaStore {
         this.pedidos.set(lista);
       },
       error: (err) => {
+        this.cargandoPedidos.set(false);
         if (err?.status === 401 || err?.status === 403) {
           localStorage.removeItem('cafeteria_session');
           this.sesion.set(null);

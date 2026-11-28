@@ -138,6 +138,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <button
                   type="button"
                   class="qty-btn"
+                  [attr.aria-label]="'Disminuir cantidad de ' + item.producto.nombre"
                   (click)="store.cambiarCantidadCarrito(item.producto.id, -1)"
                 >
                   -
@@ -146,6 +147,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <button
                   type="button"
                   class="qty-btn"
+                  [attr.aria-label]="'Aumentar cantidad de ' + item.producto.nombre"
                   (click)="store.cambiarCantidadCarrito(item.producto.id, 1)"
                 >
                   +

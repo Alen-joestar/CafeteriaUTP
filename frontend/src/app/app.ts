@@ -34,7 +34,10 @@ import { CafeteriaStore } from './state/cafeteria.store';
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
-  encapsulation: ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
+  host: {
+    '(document:keydown.escape)': 'store.cerrarModalActivoPorTeclaEscape()'
+  }
 })
 export class App implements OnInit, OnDestroy {
   readonly store = inject(CafeteriaStore);

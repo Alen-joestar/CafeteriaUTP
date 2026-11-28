@@ -10,7 +10,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   template: `
     @if (store.pedidoBoletaActiva(); as bol) {
       <div class="modal-overlay" (click)="store.pedidoBoletaActiva.set(null)">
-        <div class="modal-dome" (click)="$event.stopPropagation()">
+        <div class="modal-dome" role="dialog" aria-modal="true" aria-label="Boleta de venta electrónica" (click)="$event.stopPropagation()">
           <div class="boleta-thermal">
             <div style="text-align: center; border-bottom: 1px dashed var(--ink); padding-bottom: 10px; margin-bottom: 10px;">
               <strong style="font-size: 0.9rem;">CONCESIONARIO CAFETERÍA UTP S.A.C.</strong><br />
