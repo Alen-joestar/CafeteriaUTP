@@ -5,10 +5,12 @@ import {
   ArqueoCajaResponse,
   ExtraCatalogo,
   ItemCarrito,
+  KardexProductoResponse,
   LoginResponse,
   Pedido,
   PreferenciaUsuarioResponse,
   Producto,
+  ResumenClienteResponse,
   Usuario
 } from '../models/cafeteria.models';
 import { ApiService } from '../services/api.service';
@@ -192,9 +194,14 @@ export class CafeteriaStore {
 
   canjearPuntosUtp = signal(false);
   cremaPreferidaPerfil = signal<string>('');
+  resumenClienteServidor = signal<ResumenClienteResponse | null>(null);
 
   puntosUtpDisponibles = computed(() => {
     if (this.esCafeteria()) return 0;
+    const srv = this.resumenClienteServidor();
+    if (srv) {
+      return srv.puntosDisponibles;
+    }
     let ganados = 0;
     let gastados = 0;
     for (const p of this.pedidos()) {
@@ -209,6 +216,30 @@ export class CafeteriaStore {
   });
 
   resumenPerfilEstudiante = computed(() => {
+    const srv = this.resumenClienteServidor();
+    const favoritos = this.productos().filter((pr) => pr.id && this.favoritosIds().includes(pr.id));
+    if (srv) {
+      let platoMasPedido: { nombre: string; cantidad: number; producto?: Producto } | null = null;
+      if (srv.platoMasPedido) {
+        const prod = this.productos().find(
+          (pr) =>
+            pr.id === srv.platoMasPedido!.productoId ||
+            pr.nombre.toLowerCase() === srv.platoMasPedido!.nombre.toLowerCase()
+        );
+        platoMasPedido = {
+          nombre: srv.platoMasPedido.nombre,
+          cantidad: srv.platoMasPedido.cantidad,
+          producto: prod
+        };
+      }
+      return {
+        entregados: srv.entregados,
+        ahorroTotal: srv.ahorroTotal,
+        platoMasPedido,
+        favoritos
+      };
+    }
+
     let entregados = 0;
     let ahorroTotal = 0;
     const conteoPlatos = new Map<string, { nombre: string; cantidad: number; productoId?: number }>();
@@ -247,7 +278,6 @@ export class CafeteriaStore {
       }
     }
 
-    const favoritos = this.productos().filter((pr) => pr.id && this.favoritosIds().includes(pr.id));
     return {
       entregados,
       ahorroTotal,
@@ -286,10 +316,16 @@ export class CafeteriaStore {
   pedidoQrActiva = signal<Pedido | null>(null);
   boletoVerificadoQr = signal<Pedido | null>(null);
   productoKardexModal = signal<Producto | null>(null);
+  kardexServidor = signal<KardexProductoResponse | null>(null);
+  kardexPaginaActual = signal(0);
 
   resumenKardexProducto = computed(() => {
     const prod = this.productoKardexModal();
     if (!prod) return null;
+    const srv = this.kardexServidor();
+    if (srv && srv.productoId === prod.id) {
+      return srv;
+    }
     let enCurso = 0;
     let entregadas = 0;
     let recaudado = 0;
@@ -318,17 +354,28 @@ export class CafeteriaStore {
       }
     }
     return {
+      productoId: prod.id ?? 0,
+      nombre: prod.nombre,
+      stockActual: prod.stock,
       enCurso,
       entregadas,
       recaudado,
       devueltasCanceladas,
       totalMovimientos: movimientos.length,
+      page: 0,
+      size: 5,
+      hasMore: false,
       movimientos: movimientos.slice(0, 5)
     };
   });
 
-  // Pedidos, Tiempo Estimado Dinámico, Escáner de Barra y Arqueo de Caja
+  // Pedidos, Historial Paginado, Tiempo Estimado Dinámico, Escáner de Barra y Arqueo de Caja
   pedidos = signal<Pedido[]>([]);
+  historialPaginadoItems = signal<Pedido[]>([]);
+  historialPage = signal(0);
+  historialTotalElements = signal(0);
+  historialHasMore = signal(false);
+  cargandoMasHistorial = signal(false);
   monitorBarraPublico = signal<
     { id: number; codigo: string; nombreCliente: string; codigoCliente: string; horarioRecojo: string }[]
   >([]);
@@ -377,10 +424,18 @@ export class CafeteriaStore {
       .sort((a, b) => b.id - a.id)
   );
 
-  pedidosHistorial = computed(() =>
-    [...this.pedidos()]
+  pedidosHistorial = computed(() => {
+    const paginados = this.historialPaginadoItems();
+    if (paginados.length > 0) {
+      return paginados;
+    }
+    return [...this.pedidos()]
       .filter((p) => p.estado === 'ENTREGADO' || p.estado === 'CANCELADO')
-      .sort((a, b) => b.id - a.id)
+      .sort((a, b) => b.id - a.id);
+  });
+
+  totalHistorialCount = computed(() =>
+    this.historialTotalElements() > 0 ? this.historialTotalElements() : this.pedidosHistorial().length
   );
 
   misPedidosVisibles = computed(() =>
@@ -1056,16 +1111,25 @@ export class CafeteriaStore {
     localStorage.removeItem('cafeteria_session');
     this.sesion.set(null);
     this.pedidos.set([]);
+    this.favoritesResetOnLogout();
+    this.vistaActiva.set('CATALOGO');
+    this.mostrarMensaje('exito', 'Has cerrado sesión correctamente');
+  }
+
+  private favoritesResetOnLogout(): void {
     this.favoritosIds.set([]);
     this.cremaPreferidaPerfil.set('');
+    this.resumenClienteServidor.set(null);
+    this.historialPaginadoItems.set([]);
+    this.historialPage.set(0);
+    this.historialTotalElements.set(0);
+    this.historialHasMore.set(false);
     this.metodoPago = 'YAPE';
     this.estadosPreviosPedidos.clear();
     this.vaciarCarrito();
     if (this.categoriaSeleccionada() === 'FAVORITOS') {
       this.categoriaSeleccionada.set('TODOS');
     }
-    this.vistaActiva.set('CATALOGO');
-    this.mostrarMensaje('exito', 'Has cerrado sesión correctamente');
   }
 
   abrirModalCambioPassword(): void {
@@ -1407,8 +1471,78 @@ export class CafeteriaStore {
   }
 
   // ================= PEDIDOS, TIEMPO REAL Y ESCÁNER QR/PIN EN BARRA =================
+  cargarResumenCliente(): void {
+    if (!this.estaAutenticado() || this.esCafeteria()) return;
+    this.api.obtenerResumenCliente().subscribe({
+      next: (res) => this.resumenClienteServidor.set(res),
+      error: () => {}
+    });
+  }
+
+  cargarHistorialPaginado(reiniciar = true): void {
+    if (!this.estaAutenticado()) return;
+    const nextPage = reiniciar ? 0 : this.historialPage() + 1;
+    this.cargandoMasHistorial.set(true);
+    this.api.listarHistorialPaginado(nextPage, 10).subscribe({
+      next: (res) => {
+        this.cargandoMasHistorial.set(false);
+        this.historialPage.set(res.page);
+        this.historialTotalElements.set(res.totalElements);
+        this.historialHasMore.set(res.hasMore);
+        if (reiniciar) {
+          this.historialPaginadoItems.set(res.content || []);
+        } else {
+          const existentes = new Set(this.historialPaginadoItems().map((p) => p.id));
+          const nuevos = (res.content || []).filter((p) => !existentes.has(p.id));
+          this.historialPaginadoItems.set([...this.historialPaginadoItems(), ...nuevos]);
+        }
+      },
+      error: () => {
+        this.cargandoMasHistorial.set(false);
+      }
+    });
+  }
+
+  abrirKardexProducto(prod: Producto): void {
+    this.productoKardexModal.set(prod);
+    this.kardexServidor.set(null);
+    this.kardexPaginaActual.set(0);
+    if (prod.id && this.esCafeteria()) {
+      this.cargarPaginaKardex(prod.id, 0, true);
+    }
+  }
+
+  cargarMasMovimientosKardex(): void {
+    const prod = this.productoKardexModal();
+    const srv = this.kardexServidor();
+    if (!prod?.id || !srv || !srv.hasMore) return;
+    this.cargarPaginaKardex(prod.id, this.kardexPaginaActual() + 1, false);
+  }
+
+  private cargarPaginaKardex(productoId: number, page: number, reiniciar: boolean): void {
+    this.api.obtenerKardexProducto(productoId, page, 5).subscribe({
+      next: (res) => {
+        this.kardexPaginaActual.set(res.page);
+        if (reiniciar || !this.kardexServidor()) {
+          this.kardexServidor.set(res);
+        } else {
+          const prev = this.kardexServidor()!;
+          this.kardexServidor.set({
+            ...res,
+            movimientos: [...prev.movimientos, ...(res.movimientos || [])]
+          });
+        }
+      },
+      error: () => {}
+    });
+  }
+
   cargarPedidos(esCargaInicial = false): void {
     if (!this.estaAutenticado()) return;
+    if (!this.esCafeteria()) {
+      this.cargarResumenCliente();
+      this.cargarHistorialPaginado(true);
+    }
     this.api.listarPedidos().subscribe({
       next: (lista) => {
         if (!esCargaInicial && this.estadosPreviosPedidos.size > 0) {

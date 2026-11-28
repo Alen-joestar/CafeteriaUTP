@@ -102,6 +102,45 @@ export interface PreferenciaUsuarioResponse {
   onboardingVisto?: boolean;
 }
 
+export interface HistorialPaginadoResponse {
+  content: Pedido[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface ResumenClienteResponse {
+  puntosDisponibles: number;
+  entregados: number;
+  ahorroTotal: number;
+  platoMasPedido: { nombre: string; cantidad: number; productoId?: number } | null;
+}
+
+export interface KardexMovimiento {
+  codigo: string;
+  fecha: string;
+  estado: string;
+  cantidad: number;
+  cliente: string;
+}
+
+export interface KardexProductoResponse {
+  productoId: number;
+  nombre: string;
+  stockActual?: number | null;
+  enCurso: number;
+  entregadas: number;
+  recaudado: number;
+  devueltasCanceladas: number;
+  totalMovimientos: number;
+  page: number;
+  size: number;
+  hasMore: boolean;
+  movimientos: KardexMovimiento[];
+}
+
 export interface ArqueoCajaResponse {
   fecha: string;
   totalRecaudado: number;

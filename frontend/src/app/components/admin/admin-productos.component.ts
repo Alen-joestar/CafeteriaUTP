@@ -54,7 +54,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             </div>
             <div class="prod-crud-actions">
               <strong style="margin-right: 4px;">S/ {{ pr.precio | number: '1.2-2' }}</strong>
-              <button type="button" class="action-pill" (click)="store.productoKardexModal.set(pr)">
+              <button type="button" class="action-pill" (click)="store.abrirKardexProducto(pr)">
                 <span>Kardex</span>
               </button>
               <button type="button" class="action-pill" (click)="store.sumarStockRapido(pr, 5)">

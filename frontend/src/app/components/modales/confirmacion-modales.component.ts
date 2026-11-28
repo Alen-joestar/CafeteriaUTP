@@ -41,7 +41,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
 
             <div class="font-mono" style="font-size: 0.72rem; margin-bottom: 12px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <strong>ÚLTIMOS 5 MOVIMIENTOS RECIENTES:</strong>
+                <strong>MOVIMIENTOS RECIENTES ({{ kdx.movimientos.length }}):</strong>
                 <span style="color: var(--muted);">Total registros: {{ kdx.totalMovimientos }}</span>
               </div>
               <div class="kardex-scroll-list">
@@ -54,6 +54,13 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   <div style="color: var(--muted); padding: 8px 0;">Sin movimientos registrados en las órdenes actuales.</div>
                 }
               </div>
+              @if (kdx.hasMore) {
+                <div style="text-align: center; margin-top: 6px;">
+                  <button type="button" class="action-pill" (click)="store.cargarMasMovimientosKardex()">
+                    <span>Cargar más movimientos ({{ kdx.movimientos.length }} de {{ kdx.totalMovimientos }})</span>
+                  </button>
+                </div>
+              }
             </div>
           }
 

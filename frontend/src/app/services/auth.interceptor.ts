@@ -4,8 +4,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const esRutaPublica =
     req.url.includes('/api/auth/login') ||
     req.url.includes('/api/auth/registro') ||
-    (req.method === 'GET' && req.url.includes('/api/productos')) ||
+    (req.method === 'GET' && req.url.includes('/api/productos') && !req.url.includes('/kardex')) ||
     (req.method === 'GET' && req.url.includes('/api/catalogo')) ||
+    (req.method === 'GET' && req.url.includes('/api/eventos')) ||
     (req.method === 'GET' && req.url.includes('/api/pedidos/monitor-barra')) ||
     (req.method === 'GET' && req.url.includes('/api/pedidos/estado-cocina')) ||
     (req.method === 'GET' && req.url.includes('/api/pedidos/verificar-qr'));

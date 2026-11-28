@@ -73,6 +73,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/auth/password").authenticated()
                         .requestMatchers("/api/preferencias/**").authenticated()
 
+                        .requestMatchers(HttpMethod.GET, "/api/productos/*/kardex").hasRole("CAFETERIA")
                         .requestMatchers(HttpMethod.GET, "/api/productos", "/api/productos/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/**").permitAll()

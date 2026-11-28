@@ -74,7 +74,180 @@ public class PedidoService {
 
     @Transactional(readOnly = true)
     public List<Pedido> listar(String estado, Long clienteId) {
-        return pedidos.buscar(estado, clienteId);
+        return listar(estado, clienteId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Pedido> listar(String estado, Long clienteId, String vista) {
+        List<Pedido> base = pedidos.buscar(estado, clienteId);
+        if ("activos".equalsIgnoreCase(vista)) {
+            return base.stream()
+                    .filter(p -> "NUEVO".equalsIgnoreCase(p.getEstado())
+                            || "EN_PREPARACION".equalsIgnoreCase(p.getEstado())
+                            || "LISTO".equalsIgnoreCase(p.getEstado()))
+                    .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                    .toList();
+        }
+        return base;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> listarHistorialPaginado(Long clienteId, String estado, int page, int size) {
+        int paginaSegura = Math.max(0, page);
+        int tamanoSeguro = Math.min(50, Math.max(1, size));
+        List<Pedido> filtrados = pedidos.buscar(null, clienteId).stream()
+                .filter(p -> "ENTREGADO".equalsIgnoreCase(p.getEstado()) || "CANCELADO".equalsIgnoreCase(p.getEstado()))
+                .filter(p -> estado == null || estado.isBlank() || "TODOS".equalsIgnoreCase(estado)
+                        || estado.trim().equalsIgnoreCase(p.getEstado()))
+                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                .toList();
+
+        int totalElements = filtrados.size();
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / tamanoSeguro);
+        int desde = Math.min(paginaSegura * tamanoSeguro, totalElements);
+        int hasta = Math.min(desde + tamanoSeguro, totalElements);
+        List<Pedido> content = filtrados.subList(desde, hasta);
+
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("content", content);
+        resp.put("page", paginaSegura);
+        resp.put("size", tamanoSeguro);
+        resp.put("totalElements", totalElements);
+        resp.put("totalPages", totalPages);
+        resp.put("hasMore", hasta < totalElements);
+        return resp;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> obtenerResumenCliente(Long clienteId) {
+        List<Pedido> delCliente = clienteId != null ? pedidos.buscar(null, clienteId) : List.of();
+        int entregados = 0;
+        double ahorroTotal = 0.0;
+        int puntosGanados = 0;
+        int puntosGastados = 0;
+        java.util.Map<String, int[]> conteoPlatos = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Long> idPlatos = new java.util.HashMap<>();
+        java.util.Map<String, String> nombreRealPlatos = new java.util.HashMap<>();
+
+        for (Pedido p : delCliente) {
+            if (!"CANCELADO".equalsIgnoreCase(p.getEstado())) {
+                double descCombo = p.getDescuentoCombo() != null ? p.getDescuentoCombo() : 0.0;
+                double descPts = p.getDescuentoPuntos() != null ? p.getDescuentoPuntos() : 0.0;
+                ahorroTotal += descCombo + descPts;
+                if (descPts > 0) {
+                    puntosGastados += 100;
+                }
+            }
+            if ("ENTREGADO".equalsIgnoreCase(p.getEstado())) {
+                entregados++;
+                if (p.getTotal() != null) {
+                    puntosGanados += (int) Math.floor(p.getTotal());
+                }
+                if (p.getItems() != null) {
+                    for (DetallePedido it : p.getItems()) {
+                        String nom = it.getNombreProducto();
+                        if (nom != null && !nom.isBlank()) {
+                            String clave = nom.toLowerCase(Locale.ROOT);
+                            int cant = it.getCantidad() != null ? it.getCantidad() : 0;
+                            conteoPlatos.computeIfAbsent(clave, k -> new int[]{0})[0] += cant;
+                            nombreRealPlatos.putIfAbsent(clave, nom);
+                            if (it.getProductoId() != null) {
+                                idPlatos.putIfAbsent(clave, it.getProductoId());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        java.util.Map<String, Object> platoMasPedido = null;
+        int maxCantidad = 0;
+        for (var entry : conteoPlatos.entrySet()) {
+            int cant = entry.getValue()[0];
+            if (cant > maxCantidad) {
+                maxCantidad = cant;
+                platoMasPedido = new java.util.LinkedHashMap<>();
+                platoMasPedido.put("nombre", nombreRealPlatos.get(entry.getKey()));
+                platoMasPedido.put("cantidad", cant);
+                platoMasPedido.put("productoId", idPlatos.get(entry.getKey()));
+            }
+        }
+
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("puntosDisponibles", Math.max(0, puntosGanados - puntosGastados));
+        resp.put("entregados", entregados);
+        resp.put("ahorroTotal", Math.round(ahorroTotal * 100.0) / 100.0);
+        resp.put("platoMasPedido", platoMasPedido);
+        return resp;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> obtenerKardexProducto(Long productoId, int page, int size) {
+        Producto prod = productos.findById(productoId).orElse(null);
+        if (prod == null) {
+            return null;
+        }
+        int paginaSegura = Math.max(0, page);
+        int tamanoSeguro = Math.min(50, Math.max(1, size));
+
+        int enCurso = 0;
+        int entregadas = 0;
+        double recaudado = 0.0;
+        int devueltasCanceladas = 0;
+        List<java.util.Map<String, Object>> todosMovimientos = new ArrayList<>();
+
+        List<Pedido> todosPedidos = pedidos.buscar(null, null).stream()
+                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                .toList();
+
+        for (Pedido ped : todosPedidos) {
+            if (ped.getItems() == null) continue;
+            for (DetallePedido it : ped.getItems()) {
+                boolean coincideId = it.getProductoId() != null && it.getProductoId().equals(prod.getId());
+                boolean coincideNombre = it.getNombreProducto() != null && prod.getNombre() != null
+                        && it.getNombreProducto().equalsIgnoreCase(prod.getNombre());
+                if (coincideId || coincideNombre) {
+                    int cant = it.getCantidad() != null ? it.getCantidad() : 0;
+                    double sub = it.getSubtotal() != null ? it.getSubtotal() : 0.0;
+                    if ("ENTREGADO".equalsIgnoreCase(ped.getEstado())) {
+                        entregadas += cant;
+                        recaudado += sub;
+                    } else if ("CANCELADO".equalsIgnoreCase(ped.getEstado())) {
+                        devueltasCanceladas += cant;
+                    } else {
+                        enCurso += cant;
+                    }
+                    java.util.Map<String, Object> mov = new java.util.LinkedHashMap<>();
+                    mov.put("codigo", ped.getCodigo());
+                    mov.put("fecha", ped.getFechaRegistro());
+                    mov.put("estado", ped.getEstado());
+                    mov.put("cantidad", cant);
+                    mov.put("cliente", ped.getNombreCliente() != null ? ped.getNombreCliente()
+                            : (ped.getCodigoCliente() != null ? ped.getCodigoCliente() : "Estudiante"));
+                    todosMovimientos.add(mov);
+                }
+            }
+        }
+
+        int totalMovimientos = todosMovimientos.size();
+        int desde = Math.min(paginaSegura * tamanoSeguro, totalMovimientos);
+        int hasta = Math.min(desde + tamanoSeguro, totalMovimientos);
+        List<java.util.Map<String, Object>> paginaMovs = todosMovimientos.subList(desde, hasta);
+
+        java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
+        resp.put("productoId", prod.getId());
+        resp.put("nombre", prod.getNombre());
+        resp.put("stockActual", prod.getStock());
+        resp.put("enCurso", enCurso);
+        resp.put("entregadas", entregadas);
+        resp.put("recaudado", Math.round(recaudado * 100.0) / 100.0);
+        resp.put("devueltasCanceladas", devueltasCanceladas);
+        resp.put("totalMovimientos", totalMovimientos);
+        resp.put("page", paginaSegura);
+        resp.put("size", tamanoSeguro);
+        resp.put("hasMore", hasta < totalMovimientos);
+        resp.put("movimientos", paginaMovs);
+        return resp;
     }
 
     @Transactional(readOnly = true)

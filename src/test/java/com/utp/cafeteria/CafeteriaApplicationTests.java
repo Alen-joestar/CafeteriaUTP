@@ -316,6 +316,63 @@ class CafeteriaApplicationTests {
     }
 
     @Test
+    void historialPaginadoResumenClienteYKardexDeProductoEnServidor() throws Exception {
+        Usuario estudiante = crearEstudiante();
+        String studentToken = iniciarSesion(estudiante.getCodigo(), STUDENT_PASSWORD);
+
+        Producto sandwich = productos.saveAndFlush(new Producto(null, "Sandwich Pollo Test", "Pollo",
+                6.0, "SANDWICH", true, null, 20));
+        Producto bebida = productos.saveAndFlush(new Producto(null, "Café Pasado Test", "Café",
+                3.0, "BEBIDAS", true, null, 20));
+
+        String bodyCombo = """
+                {"metodoPago":"YAPE","referenciaPago":"UTPPAY-HIST-1","items":[{"productoId":%d,"cantidad":2},{"productoId":%d,"cantidad":1}]}
+                """.formatted(sandwich.getId(), bebida.getId());
+        MvcResult creado = mockMvc.perform(conToken(post("/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON).content(bodyCombo), studentToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long pedidoId = idDe(creado);
+
+        // Vista activos incluye el pedido NUEVO
+        mockMvc.perform(conToken(get("/api/pedidos?vista=activos"), studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(pedidoId));
+
+        // Admin lo marca como ENTREGADO
+        mockMvc.perform(comoAdmin(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"ENTREGADO\",\"estadoPago\":\"PAGADO\"}")))
+                .andExpect(status().isOk());
+
+        // Historial paginado del estudiante contiene el pedido entregado
+        mockMvc.perform(conToken(get("/api/pedidos/historial?page=0&size=5"), studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(pedidoId))
+                .andExpect(jsonPath("$.hasMore").value(false));
+
+        // Resumen del cliente calculado en backend (total = 12 + 3 - 1 combo = 14 -> 14 pts, ahorro = 1.0)
+        mockMvc.perform(conToken(get("/api/pedidos/resumen-cliente"), studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entregados").value(1))
+                .andExpect(jsonPath("$.puntosDisponibles").value(14))
+                .andExpect(jsonPath("$.ahorroTotal").value(1.0))
+                .andExpect(jsonPath("$.platoMasPedido.nombre").value("Sandwich Pollo Test"))
+                .andExpect(jsonPath("$.platoMasPedido.cantidad").value(2));
+
+        // Kardex del producto solo accesible para CAFETERIA (403 para estudiante)
+        mockMvc.perform(conToken(get("/api/productos/{id}/kardex", sandwich.getId()), studentToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(comoAdmin(get("/api/productos/{id}/kardex?page=0&size=5", sandwich.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entregadas").value(2))
+                .andExpect(jsonPath("$.recaudado").value(12.0))
+                .andExpect(jsonPath("$.totalMovimientos").value(1));
+    }
+
+    @Test
     void cafeteriaPuedeActualizarYEliminarPedido() throws Exception {
         MvcResult creado = mockMvc.perform(comoAdmin(post("/api/pedidos")
                 .contentType(MediaType.APPLICATION_JSON)

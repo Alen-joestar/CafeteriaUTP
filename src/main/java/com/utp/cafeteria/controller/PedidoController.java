@@ -38,8 +38,27 @@ public class PedidoController {
 
     @GetMapping
     public List<Pedido> listar(@RequestParam(required = false) String estado,
-            @RequestParam(required = false) Long clienteId, Authentication authentication) {
-        return service.listar(estado, esCafeteria(authentication) ? clienteId : usuarioId(authentication));
+            @RequestParam(required = false) Long clienteId,
+            @RequestParam(required = false) String vista,
+            Authentication authentication) {
+        return service.listar(estado, esCafeteria(authentication) ? clienteId : usuarioId(authentication), vista);
+    }
+
+    @GetMapping("/historial")
+    public ResponseEntity<Map<String, Object>> listarHistorialPaginado(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) Long clienteId,
+            Authentication authentication) {
+        Long filtroCliente = esCafeteria(authentication) ? clienteId : usuarioId(authentication);
+        return ResponseEntity.ok(service.listarHistorialPaginado(filtroCliente, estado, page, size));
+    }
+
+    @GetMapping("/resumen-cliente")
+    public ResponseEntity<Map<String, Object>> obtenerResumenCliente(Authentication authentication) {
+        Long uid = usuarioId(authentication);
+        return ResponseEntity.ok(service.obtenerResumenCliente(uid));
     }
 
     @GetMapping("/monitor-barra")

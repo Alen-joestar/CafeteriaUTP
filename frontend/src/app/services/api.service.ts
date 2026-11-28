@@ -4,10 +4,13 @@ import { Observable } from 'rxjs';
 import {
   ArqueoCajaResponse,
   ExtraCatalogo,
+  HistorialPaginadoResponse,
+  KardexProductoResponse,
   LoginResponse,
   Pedido,
   PreferenciaUsuarioResponse,
   Producto,
+  ResumenClienteResponse,
   SolicitudPedidoDTO,
   Usuario
 } from '../models/cafeteria.models';
@@ -79,6 +82,13 @@ export class ApiService {
     return this.http.post<Producto[]>(`${this.baseUrl}/productos/reabastecer-criticos`, {});
   }
 
+  obtenerKardexProducto(productoId: number, page = 0, size = 5): Observable<KardexProductoResponse> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<KardexProductoResponse>(`${this.baseUrl}/productos/${productoId}/kardex`, {
+      params
+    });
+  }
+
   // Pedidos
   obtenerEstadoCocina(): Observable<{ cocinaAbierta: boolean; motivoPausa: string }> {
     return this.http.get<{ cocinaAbierta: boolean; motivoPausa: string }>(
@@ -111,12 +121,27 @@ export class ApiService {
     >(`${this.baseUrl}/pedidos/monitor-barra`);
   }
 
-  listarPedidos(estado?: string): Observable<Pedido[]> {
+  listarPedidos(estado?: string, vista?: string): Observable<Pedido[]> {
     let params = new HttpParams();
     if (estado && estado !== 'TODOS') {
       params = params.set('estado', estado);
     }
+    if (vista) {
+      params = params.set('vista', vista);
+    }
     return this.http.get<Pedido[]>(`${this.baseUrl}/pedidos`, { params });
+  }
+
+  listarHistorialPaginado(page = 0, size = 10, estado?: string): Observable<HistorialPaginadoResponse> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (estado && estado !== 'TODOS') {
+      params = params.set('estado', estado);
+    }
+    return this.http.get<HistorialPaginadoResponse>(`${this.baseUrl}/pedidos/historial`, { params });
+  }
+
+  obtenerResumenCliente(): Observable<ResumenClienteResponse> {
+    return this.http.get<ResumenClienteResponse>(`${this.baseUrl}/pedidos/resumen-cliente`);
   }
 
   crearPedido(dto: SolicitudPedidoDTO): Observable<Pedido> {

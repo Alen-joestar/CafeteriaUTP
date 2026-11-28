@@ -33,7 +33,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             [class.active]="store.subVistaMisPedidos() === 'HISTORIAL'"
             (click)="store.subVistaMisPedidos.set('HISTORIAL')"
           >
-            <span>Historial y Cancelados ({{ store.pedidosHistorial().length }})</span>
+            <span>Historial y Cancelados ({{ store.totalHistorialCount() }})</span>
           </button>
           <button type="button" class="tab-arc-btn" (click)="store.cargarPedidos(true)">
             <svg class="icon-sm" viewBox="0 0 24 24">
@@ -315,9 +315,9 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <button type="button" class="btn-add-dome" (click)="store.cambiarVista('CATALOGO')">
                   Ir a la Carta del Día
                 </button>
-                @if (store.pedidosHistorial().length > 0) {
+                @if (store.totalHistorialCount() > 0) {
                   <button type="button" class="tab-arc-btn" (click)="store.subVistaMisPedidos.set('HISTORIAL')">
-                    Ver Historial ({{ store.pedidosHistorial().length }})
+                    Ver Historial ({{ store.totalHistorialCount() }})
                   </button>
                 }
               </div>
@@ -327,6 +327,25 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 Aquí se archivarán tus boletos entregados y cancelados para consulta o descarga de Boleta Electrónica.
               </p>
             }
+          </div>
+        }
+
+        @if (store.subVistaMisPedidos() === 'HISTORIAL' && store.historialHasMore()) {
+          <div style="text-align: center; margin-top: 6px;">
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [disabled]="store.cargandoMasHistorial()"
+              (click)="store.cargarHistorialPaginado(false)"
+            >
+              <span>
+                {{
+                  store.cargandoMasHistorial()
+                    ? 'Cargando órdenes anteriores...'
+                    : 'Cargar más órdenes del historial (' + store.pedidosHistorial().length + ' de ' + store.totalHistorialCount() + ')'
+                }}
+              </span>
+            </button>
           </div>
         }
       </div>

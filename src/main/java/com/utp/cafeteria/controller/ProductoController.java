@@ -1,21 +1,25 @@
 package com.utp.cafeteria.controller;
 
 import com.utp.cafeteria.model.Producto;
+import com.utp.cafeteria.service.PedidoService;
 import com.utp.cafeteria.service.ProductoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/productos")
 public class ProductoController {
 
     private final ProductoService service;
+    private final PedidoService pedidoService;
 
-    public ProductoController(ProductoService service) {
+    public ProductoController(ProductoService service, PedidoService pedidoService) {
         this.service = service;
+        this.pedidoService = pedidoService;
     }
 
     @GetMapping
@@ -31,6 +35,18 @@ public class ProductoController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(producto);
+    }
+
+    @GetMapping("/{id:[0-9]+}/kardex")
+    public ResponseEntity<Map<String, Object>> obtenerKardex(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        Map<String, Object> kardex = pedidoService.obtenerKardexProducto(id, page, size);
+        if (kardex == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(kardex);
     }
 
     @PostMapping
