@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import * as QRCode from 'qrcode';
 import {
   ArqueoCajaResponse,
@@ -11,6 +12,7 @@ import {
   Usuario
 } from '../models/cafeteria.models';
 import { ApiService } from '../services/api.service';
+import { EventosService } from '../services/eventos.service';
 import {
   calcularDescuentoCombo,
   calcularMontoExtras,
@@ -24,9 +26,13 @@ import {
 @Injectable({ providedIn: 'root' })
 export class CafeteriaStore {
   private readonly api = inject(ApiService);
+  private readonly eventosSse = inject(EventosService);
   private pollingTimer: ReturnType<typeof setInterval> | null = null;
+  private sseSub: Subscription | null = null;
   private estadosPreviosPedidos = new Map<number, string>();
   private qrCache = new Map<string, { size: number; cells: boolean[] }>();
+
+  readonly sseConectado = this.eventosSse.conectado;
 
   // Navegación
   vistaActiva = signal<'CATALOGO' | 'MIS_PEDIDOS' | 'ADMIN'>('CATALOGO');
@@ -467,6 +473,7 @@ export class CafeteriaStore {
       }
     }
     this.verificarParametroQrUrl();
+    this.iniciarSuscripcionSse();
     this.iniciarPollingTiempoReal();
   }
 
@@ -475,6 +482,33 @@ export class CafeteriaStore {
       clearInterval(this.pollingTimer);
       this.pollingTimer = null;
     }
+    if (this.sseSub) {
+      this.sseSub.unsubscribe();
+      this.sseSub = null;
+    }
+    this.eventosSse.desconectar();
+  }
+
+  private iniciarSuscripcionSse(): void {
+    this.eventosSse.conectar();
+    if (this.sseSub) {
+      this.sseSub.unsubscribe();
+    }
+    this.sseSub = this.eventosSse.eventos$.subscribe((ev) => {
+      if (ev.tipo === 'pedido-creado' || ev.tipo === 'pedido-actualizado') {
+        this.cargarMonitorBarra();
+        if (this.estaAutenticado()) {
+          this.cargarPedidos(false);
+          if (this.esCafeteria() && this.vistaActiva() === 'ADMIN') {
+            this.consultarRecaudacion();
+          }
+        }
+      } else if (ev.tipo === 'cocina-cambiada') {
+        this.cargarEstadoCocina();
+      } else if (ev.tipo === 'productos-cambiados') {
+        this.cargarProductos();
+      }
+    });
   }
 
   private verificarParametroQrUrl(): void {
@@ -501,7 +535,11 @@ export class CafeteriaStore {
     if (this.pollingTimer) {
       clearInterval(this.pollingTimer);
     }
+    // Polling de respaldo cada 30 segundos (solo actúa si SSE se desconecta temporalmente)
     this.pollingTimer = setInterval(() => {
+      if (this.eventosSse.conectado()) {
+        return;
+      }
       this.cargarMonitorBarra();
       this.cargarEstadoCocina();
       if (this.estaAutenticado()) {
@@ -510,7 +548,7 @@ export class CafeteriaStore {
           this.consultarRecaudacion();
         }
       }
-    }, 6000);
+    }, 30000);
   }
 
   cargarExtrasCatalogo(): void {

@@ -2,19 +2,34 @@ package com.utp.cafeteria.service;
 
 import com.utp.cafeteria.model.Producto;
 import com.utp.cafeteria.repository.ProductoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional
 public class ProductoService {
 
     private final ProductoRepository repository;
+    private final EventoService eventos;
 
     public ProductoService(ProductoRepository repository) {
+        this(repository, null);
+    }
+
+    @Autowired
+    public ProductoService(ProductoRepository repository, EventoService eventos) {
         this.repository = repository;
+        this.eventos = eventos;
+    }
+
+    private void notificarCambioProductos() {
+        if (eventos != null) {
+            eventos.publicar("productos-cambiados", Map.of("ts", System.currentTimeMillis()));
+        }
     }
 
     public Producto buscarPorId(Long id) {
@@ -34,7 +49,9 @@ public class ProductoService {
         if (producto.getStock() != null && producto.getStock() == 0) {
             producto.setDisponible(false);
         }
-        return repository.save(producto);
+        Producto guardado = repository.save(producto);
+        notificarCambioProductos();
+        return guardado;
     }
 
     public Producto actualizar(Long id, Producto datos) {
@@ -63,12 +80,15 @@ public class ProductoService {
         if (existente.getStock() != null && existente.getStock() == 0) {
             existente.setDisponible(false);
         }
-        return repository.save(existente);
+        Producto actualizado = repository.save(existente);
+        notificarCambioProductos();
+        return actualizado;
     }
 
     public boolean eliminar(Long id) {
         if (!repository.existsById(id)) return false;
         repository.deleteById(id);
+        notificarCambioProductos();
         return true;
     }
 
@@ -81,6 +101,7 @@ public class ProductoService {
                 repository.save(p);
             }
         }
+        notificarCambioProductos();
         return repository.findAll();
     }
 

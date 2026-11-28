@@ -41,20 +41,35 @@ public class PedidoService {
     private final UsuarioRepository usuarios;
     private final PasarelaPago pasarelaPago;
     private final ConfiguracionRepository configuracion;
+    private final EventoService eventos;
 
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
             PasarelaPago pasarelaPago) {
-        this(pedidos, productos, usuarios, pasarelaPago, null);
+        this(pedidos, productos, usuarios, pasarelaPago, null, null);
+    }
+
+    public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
+            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion) {
+        this(pedidos, productos, usuarios, pasarelaPago, configuracion, null);
     }
 
     @Autowired
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
-            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion) {
+            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion, EventoService eventos) {
         this.pedidos = pedidos;
         this.productos = productos;
         this.usuarios = usuarios;
         this.pasarelaPago = pasarelaPago;
         this.configuracion = configuracion;
+        this.eventos = eventos;
+    }
+
+    private void publicarEvento(String tipo, Long id) {
+        if (eventos != null) {
+            eventos.publicar(tipo, id != null
+                    ? java.util.Map.of("id", id, "ts", System.currentTimeMillis())
+                    : java.util.Map.of("ts", System.currentTimeMillis()));
+        }
     }
 
     @Transactional(readOnly = true)
@@ -130,7 +145,10 @@ public class PedidoService {
         pedido.setMontoExtras(montoExtras);
         pedido.setDescuentoCombo(descuentoCombo);
         pedido.setDescuentoPuntos(descuentoPuntos);
-        return pedidos.save(pedido);
+        Pedido guardado = pedidos.save(pedido);
+        publicarEvento("pedido-creado", guardado.getId());
+        publicarEvento("productos-cambiados", null);
+        return guardado;
     }
 
     public Pedido actualizar(Long id, SolicitudPedidoDTO solicitud) {
@@ -170,7 +188,10 @@ public class PedidoService {
                     ? dto.motivoCancelacion().trim()
                     : "Cancelado por el estudiante";
             pedido.setMotivoCancelacion(motivoEst);
-            return pedidos.save(pedido);
+            Pedido canceladoEst = pedidos.save(pedido);
+            publicarEvento("pedido-actualizado", canceladoEst.getId());
+            publicarEvento("productos-cambiados", null);
+            return canceladoEst;
         }
 
         if (dto.estadoPago() != null && !dto.estadoPago().isBlank()) {
@@ -234,7 +255,12 @@ public class PedidoService {
             pedido.setEstado(nuevoEstado);
         }
 
-        return pedidos.save(pedido);
+        Pedido actualizado = pedidos.save(pedido);
+        publicarEvento("pedido-actualizado", actualizado.getId());
+        if ("CANCELADO".equalsIgnoreCase(actualizado.getEstado())) {
+            publicarEvento("productos-cambiados", null);
+        }
+        return actualizado;
     }
 
     private String validarEstado(String estadoRaw) {
@@ -509,6 +535,7 @@ public class PedidoService {
             configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_ABIERTA, Boolean.toString(abierta)));
             configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_MOTIVO, motivoFinal));
         }
+        publicarEvento("cocina-cambiada", null);
         return java.util.Map.of(
                 "cocinaAbierta", abierta,
                 "motivoPausa", motivoFinal);
@@ -527,7 +554,9 @@ public class PedidoService {
         pedido.setIncidenciaDetalle(detalle.trim());
         pedido.setIncidenciaEstado("ABIERTA");
         pedido.setIncidenciaFecha(LocalDateTime.now().format(FECHA));
-        return pedidos.save(pedido);
+        Pedido guardado = pedidos.save(pedido);
+        publicarEvento("pedido-actualizado", guardado.getId());
+        return guardado;
     }
 
     public Pedido resolverIncidencia(Long id, String respuesta) {
@@ -538,7 +567,9 @@ public class PedidoService {
         if (pedido == null) return null;
         pedido.setIncidenciaRespuesta(respuesta.trim());
         pedido.setIncidenciaEstado("RESUELTA");
-        return pedidos.save(pedido);
+        Pedido guardado = pedidos.save(pedido);
+        publicarEvento("pedido-actualizado", guardado.getId());
+        return guardado;
     }
 
     @Transactional(readOnly = true)
@@ -594,6 +625,8 @@ public class PedidoService {
 
         encontrado.setEstado("ENTREGADO");
         encontrado.setEstadoPago("PAGADO");
-        return pedidos.save(encontrado);
+        Pedido entregado = pedidos.save(encontrado);
+        publicarEvento("pedido-actualizado", entregado.getId());
+        return entregado;
     }
 }

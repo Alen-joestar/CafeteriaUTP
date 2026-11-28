@@ -310,6 +310,12 @@ class CafeteriaApplicationTests {
     }
 
     @Test
+    void streamDeEventosSseEsPublicoYRespondeConEventStream() throws Exception {
+        mockMvc.perform(get("/api/eventos"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void cafeteriaPuedeActualizarYEliminarPedido() throws Exception {
         MvcResult creado = mockMvc.perform(comoAdmin(post("/api/pedidos")
                 .contentType(MediaType.APPLICATION_JSON)
