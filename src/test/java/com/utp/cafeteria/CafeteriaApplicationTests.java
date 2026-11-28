@@ -237,6 +237,40 @@ class CafeteriaApplicationTests {
         mockMvc.perform(conToken(put("/api/productos/{id}", producto.getId())
                 .contentType(MediaType.APPLICATION_JSON).content("{}"), studentToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(patch("/api/pedidos/estado-cocina")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cocinaAbierta\":false,\"motivoPausa\":\"Intento estudiante\"}"), studentToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/incidencia/resolver", pedidoPropioId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"respuesta\":\"Intento auto-resolver\"}"), studentToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void catalogoExtrasPublicoYPersistenciaEstadoCocina() throws Exception {
+        mockMvc.perform(get("/api/catalogo/extras"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("QUESO"))
+                .andExpect(jsonPath("$[0].precio").value(1.5));
+
+        mockMvc.perform(comoAdmin(patch("/api/pedidos/estado-cocina")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cocinaAbierta\":false,\"motivoPausa\":\"Inventario nocturno\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cocinaAbierta").value(false))
+                .andExpect(jsonPath("$.motivoPausa").value("Inventario nocturno"));
+
+        mockMvc.perform(get("/api/pedidos/estado-cocina"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cocinaAbierta").value(false))
+                .andExpect(jsonPath("$.motivoPausa").value("Inventario nocturno"));
+
+        mockMvc.perform(comoAdmin(patch("/api/pedidos/estado-cocina")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cocinaAbierta\":true,\"motivoPausa\":\"Turno activo\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cocinaAbierta").value(true));
     }
 
     @Test

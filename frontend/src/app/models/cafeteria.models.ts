@@ -66,6 +66,13 @@ export interface Pedido {
   items: DetallePedido[];
 }
 
+export interface ExtraCatalogo {
+  id: string;
+  grupo: 'SALADO' | 'BEBIDAS' | 'ENDULZATE';
+  nombre: string;
+  precio: number;
+}
+
 export interface SolicitudPedidoDTO {
   clienteId?: number;
   mensaje?: string;
@@ -74,6 +81,7 @@ export interface SolicitudPedidoDTO {
   estado?: string;
   horarioRecojo?: string;
   cremasYExtras?: string;
+  extrasIds?: string[];
   montoExtras?: number;
   descuentoCombo?: number;
   descuentoPuntos?: number;

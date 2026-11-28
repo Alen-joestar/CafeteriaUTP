@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   ArqueoCajaResponse,
+  ExtraCatalogo,
   LoginResponse,
   Pedido,
   Producto,
@@ -36,7 +37,11 @@ export class ApiService {
     });
   }
 
-  // Productos
+  // Productos y Catálogo
+  listarExtrasCatalogo(): Observable<ExtraCatalogo[]> {
+    return this.http.get<ExtraCatalogo[]>(`${this.baseUrl}/catalogo/extras`);
+  }
+
   listarProductos(categoria?: string, disponible?: boolean): Observable<Producto[]> {
     let params = new HttpParams();
     if (categoria && categoria !== 'TODOS') {

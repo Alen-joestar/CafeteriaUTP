@@ -11,6 +11,7 @@ public class SolicitudPedidoDTO {
     private String estado;
     private String horarioRecojo;
     private String cremasYExtras;
+    private List<String> extrasIds;
     private Double montoExtras;
     private Double descuentoCombo;
     private Double descuentoPuntos;
@@ -89,6 +90,14 @@ public class SolicitudPedidoDTO {
 
     public void setCremasYExtras(String cremasYExtras) {
         this.cremasYExtras = cremasYExtras;
+    }
+
+    public List<String> getExtrasIds() {
+        return extrasIds;
+    }
+
+    public void setExtrasIds(List<String> extrasIds) {
+        this.extrasIds = extrasIds;
     }
 
     public Double getMontoExtras() {

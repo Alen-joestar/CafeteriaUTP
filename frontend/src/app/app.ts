@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import * as QRCode from 'qrcode';
 import {
   ArqueoCajaResponse,
+  ExtraCatalogo,
   ItemCarrito,
   LoginResponse,
   Pedido,
@@ -107,12 +108,7 @@ export class App implements OnInit, OnDestroy {
   };
   cremasSeleccionadas = signal<string[]>([]);
 
-  readonly catalogoExtrasPorCategoria: {
-    id: string;
-    grupo: 'SALADO' | 'BEBIDAS' | 'ENDULZATE';
-    nombre: string;
-    precio: number;
-  }[] = [
+  catalogoExtrasPorCategoria = signal<ExtraCatalogo[]>([
     { id: 'QUESO', grupo: 'SALADO', nombre: '+Queso fundido', precio: 1.5 },
     { id: 'HUEVO', grupo: 'SALADO', nombre: '+Huevo frito', precio: 1.5 },
     { id: 'PAPAS', grupo: 'SALADO', nombre: '+Papas al hilo extra', precio: 2.0 },
@@ -120,7 +116,7 @@ export class App implements OnInit, OnDestroy {
     { id: 'LECHE_DESL', grupo: 'BEBIDAS', nombre: '+Leche deslactosada', precio: 1.0 },
     { id: 'MANJAR_EXT', grupo: 'ENDULZATE', nombre: '+Manjar blanco extra', precio: 1.0 },
     { id: 'COMBINADO', grupo: 'ENDULZATE', nombre: '+Combinado arroz con leche', precio: 2.0 }
-  ];
+  ]);
   extrasSeleccionados = signal<string[]>([]);
 
   gruposCategoriasEnCarrito = computed(() => {
@@ -149,7 +145,7 @@ export class App implements OnInit, OnDestroy {
 
   extrasDisponibles = computed(() => {
     const grupos = this.gruposCategoriasEnCarrito();
-    return this.catalogoExtrasPorCategoria.filter((e) => grupos.has(e.grupo));
+    return this.catalogoExtrasPorCategoria().filter((e) => grupos.has(e.grupo));
   });
 
   etiquetaCremasCarrito = computed(() => {
@@ -505,6 +501,7 @@ export class App implements OnInit, OnDestroy {
     this.restaurarSesion();
     this.restaurarFavoritos();
     this.restaurarPreferenciasPerfil();
+    this.cargarExtrasCatalogo();
     this.cargarProductos();
     this.cargarMonitorBarra();
     this.cargarEstadoCocina();
@@ -555,6 +552,17 @@ export class App implements OnInit, OnDestroy {
         }
       }
     }, 6000);
+  }
+
+  cargarExtrasCatalogo(): void {
+    this.api.listarExtrasCatalogo().subscribe({
+      next: (lista) => {
+        if (lista && lista.length > 0) {
+          this.catalogoExtrasPorCategoria.set(lista);
+        }
+      },
+      error: () => {}
+    });
   }
 
   cargarEstadoCocina(): void {
@@ -1306,6 +1314,9 @@ export class App implements OnInit, OnDestroy {
     }
 
     this.cargando.set(true);
+    const idsExtrasValidos = this.extrasDisponibles()
+      .filter((e) => this.extrasSeleccionados().includes(e.id))
+      .map((e) => e.id);
     const dto = {
       clienteId: this.sesion()?.usuarioId,
       metodoPago: this.metodoPago,
@@ -1313,7 +1324,7 @@ export class App implements OnInit, OnDestroy {
       mensaje: this.mensajePedido.trim() || undefined,
       horarioRecojo: this.horarioRecojoFinal(),
       cremasYExtras: this.resumenCremasYExtras() || undefined,
-      montoExtras: this.montoExtrasCarrito(),
+      extrasIds: idsExtrasValidos.length > 0 ? idsExtrasValidos : undefined,
       descuentoPuntos: this.descuentoPuntosCarrito(),
       items: this.carrito().map((i) => ({
         productoId: i.producto.id!,

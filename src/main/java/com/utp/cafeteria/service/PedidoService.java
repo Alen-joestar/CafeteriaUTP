@@ -1,27 +1,36 @@
 package com.utp.cafeteria.service;
 
 import com.utp.cafeteria.model.ActualizarEstadoPedidoDTO;
+import com.utp.cafeteria.model.ConfiguracionSistema;
 import com.utp.cafeteria.model.DetallePedido;
 import com.utp.cafeteria.model.ItemPedidoDTO;
 import com.utp.cafeteria.model.Pedido;
 import com.utp.cafeteria.model.Producto;
 import com.utp.cafeteria.model.SolicitudPedidoDTO;
+import com.utp.cafeteria.repository.ConfiguracionRepository;
 import com.utp.cafeteria.repository.PedidoRepository;
 import com.utp.cafeteria.repository.ProductoRepository;
 import com.utp.cafeteria.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @Transactional
 public class PedidoService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final String CLAVE_COCINA_ABIERTA = "cocina.abierta";
+    private static final String CLAVE_COCINA_MOTIVO = "cocina.motivoPausa";
+    private static final String MOTIVO_PAUSA_DEFAULT = "Pausa operativa por cambio de turno";
     private static final List<String> ESTADOS_VALIDOS = List.of(
             "NUEVO", "EN_PREPARACION", "LISTO", "ENTREGADO", "CANCELADO");
     private static final List<String> ESTADOS_PAGO_VALIDOS = List.of(
@@ -31,15 +40,21 @@ public class PedidoService {
     private final ProductoRepository productos;
     private final UsuarioRepository usuarios;
     private final PasarelaPago pasarelaPago;
-    private volatile boolean cocinaAbierta = true;
-    private volatile String motivoPausaCocina = "Pausa operativa por cambio de turno";
+    private final ConfiguracionRepository configuracion;
 
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
             PasarelaPago pasarelaPago) {
+        this(pedidos, productos, usuarios, pasarelaPago, null);
+    }
+
+    @Autowired
+    public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
+            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion) {
         this.pedidos = pedidos;
         this.productos = productos;
         this.usuarios = usuarios;
         this.pasarelaPago = pasarelaPago;
+        this.configuracion = configuracion;
     }
 
     @Transactional(readOnly = true)
@@ -53,9 +68,9 @@ public class PedidoService {
     }
 
     public Pedido crearPedido(SolicitudPedidoDTO solicitud) {
-        if (!cocinaAbierta) {
+        if (!esCocinaAbierta()) {
             throw new IllegalArgumentException(
-                    "La recepción de pedidos en cocina está temporalmente en pausa (" + motivoPausaCocina + ")");
+                    "La recepción de pedidos en cocina está temporalmente en pausa (" + obtenerMotivoPausaCocina() + ")");
         }
         var cliente = usuarios.findById(solicitud.getClienteId())
                 .orElseThrow(() -> new IllegalArgumentException("El cliente indicado no existe"));
@@ -80,9 +95,8 @@ public class PedidoService {
         }
 
         List<DetallePedido> detalles = resolverItemsYDescontarStock(solicitud.getItems(), true);
-        double montoExtras = (solicitud.getMontoExtras() != null && solicitud.getMontoExtras() > 0)
-                ? solicitud.getMontoExtras()
-                : 0.0;
+        List<CatalogoExtras> extrasValidados = validarYResolverExtras(solicitud.getExtrasIds(), detalles);
+        double montoExtras = extrasValidados.stream().mapToDouble(CatalogoExtras::getPrecio).sum();
         double descuentoCombo = calcularDescuentoCombo(detalles);
         double descuentoPuntos = 0.0;
         if (solicitud.getDescuentoPuntos() != null && solicitud.getDescuentoPuntos() > 0) {
@@ -112,7 +126,7 @@ public class PedidoService {
                 ? "INMEDIATO"
                 : solicitud.getHorarioRecojo().trim();
         pedido.setHorarioRecojo(horario);
-        pedido.setCremasYExtras(solicitud.getCremasYExtras());
+        pedido.setCremasYExtras(construirCremasYExtrasOficial(solicitud.getCremasYExtras(), extrasValidados));
         pedido.setMontoExtras(montoExtras);
         pedido.setDescuentoCombo(descuentoCombo);
         pedido.setDescuentoPuntos(descuentoPuntos);
@@ -408,18 +422,96 @@ public class PedidoService {
         return 0.0;
     }
 
+    private List<CatalogoExtras> validarYResolverExtras(List<String> extrasIds, List<DetallePedido> detalles) {
+        if (extrasIds == null || extrasIds.isEmpty()) {
+            return List.of();
+        }
+        Set<String> gruposPresentes = new HashSet<>();
+        for (DetallePedido d : detalles) {
+            String cat = (d.getProducto() != null && d.getProducto().getCategoria() != null)
+                    ? d.getProducto().getCategoria().toUpperCase(Locale.ROOT)
+                    : "";
+            if ("SANDWICH".equals(cat) || "ANTOJITOS".equals(cat)) {
+                gruposPresentes.add("SALADO");
+            } else if ("BEBIDAS".equals(cat)) {
+                gruposPresentes.add("BEBIDAS");
+            } else if ("ENDULZATE".equals(cat)) {
+                gruposPresentes.add("ENDULZATE");
+            }
+        }
+        Set<CatalogoExtras> unicos = new LinkedHashSet<>();
+        for (String rawId : extrasIds) {
+            CatalogoExtras extra = CatalogoExtras.buscarPorId(rawId)
+                    .orElseThrow(() -> new IllegalArgumentException("Adicional no válido en el catálogo: " + rawId));
+            if (!unicos.add(extra)) {
+                throw new IllegalArgumentException("El adicional '" + extra.getNombre() + "' está duplicado en la solicitud");
+            }
+            if (!gruposPresentes.contains(extra.getGrupo())) {
+                throw new IllegalArgumentException("El adicional '" + extra.getNombre()
+                        + "' requiere al menos un producto compatible del grupo " + extra.getGrupo() + " en el pedido");
+            }
+        }
+        return new ArrayList<>(unicos);
+    }
+
+    private String construirCremasYExtrasOficial(String cremasYExtrasRaw, List<CatalogoExtras> extrasValidados) {
+        String parteOpciones = null;
+        if (cremasYExtrasRaw != null && !cremasYExtrasRaw.isBlank()) {
+            for (String segmento : cremasYExtrasRaw.split("\\|")) {
+                String limpio = segmento.trim();
+                if (!limpio.isEmpty() && !limpio.toLowerCase(Locale.ROOT).startsWith("adicionales:")) {
+                    parteOpciones = (parteOpciones == null) ? limpio : parteOpciones + " | " + limpio;
+                }
+            }
+        }
+        String parteExtras = null;
+        if (!extrasValidados.isEmpty()) {
+            List<String> etiquetas = extrasValidados.stream()
+                    .map(e -> String.format(Locale.US, "%s (S/ %.2f)", e.getNombre(), e.getPrecio()))
+                    .toList();
+            parteExtras = "Adicionales: " + String.join(", ", etiquetas);
+        }
+        if (parteOpciones != null && parteExtras != null) {
+            return parteOpciones + " | " + parteExtras;
+        }
+        return parteOpciones != null ? parteOpciones : parteExtras;
+    }
+
+    private boolean esCocinaAbierta() {
+        if (configuracion == null) {
+            return true;
+        }
+        return configuracion.findById(CLAVE_COCINA_ABIERTA)
+                .map(c -> Boolean.parseBoolean(c.getValor()))
+                .orElse(true);
+    }
+
+    private String obtenerMotivoPausaCocina() {
+        if (configuracion == null) {
+            return MOTIVO_PAUSA_DEFAULT;
+        }
+        return configuracion.findById(CLAVE_COCINA_MOTIVO)
+                .map(ConfiguracionSistema::getValor)
+                .filter(v -> !v.isBlank())
+                .orElse(MOTIVO_PAUSA_DEFAULT);
+    }
+
+    @Transactional(readOnly = true)
     public java.util.Map<String, Object> obtenerEstadoCocina() {
         return java.util.Map.of(
-                "cocinaAbierta", cocinaAbierta,
-                "motivoPausa", motivoPausaCocina);
+                "cocinaAbierta", esCocinaAbierta(),
+                "motivoPausa", obtenerMotivoPausaCocina());
     }
 
     public java.util.Map<String, Object> cambiarEstadoCocina(boolean abierta, String motivo) {
-        this.cocinaAbierta = abierta;
-        if (motivo != null && !motivo.isBlank()) {
-            this.motivoPausaCocina = motivo.trim();
+        String motivoFinal = (motivo != null && !motivo.isBlank()) ? motivo.trim() : obtenerMotivoPausaCocina();
+        if (configuracion != null) {
+            configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_ABIERTA, Boolean.toString(abierta)));
+            configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_MOTIVO, motivoFinal));
         }
-        return obtenerEstadoCocina();
+        return java.util.Map.of(
+                "cocinaAbierta", abierta,
+                "motivoPausa", motivoFinal);
     }
 
     public Pedido reportarIncidencia(Long id, String tipo, String detalle, Long usuarioAutenticadoId) {
