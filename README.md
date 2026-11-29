@@ -171,13 +171,16 @@ CafeteriaUTP/
 ├── src/main/resources/
 │   └── application.properties # Configuración de conexión y puertos
 ├── src/test/                # Suite de pruebas unitarias y de integración con H2
-├── frontend/                # Aplicación Web Angular 22
+├── frontend/                # Aplicación Web Angular 22 (Arquitectura Modular)
 │   ├── src/app/
-│   │   ├── models/          # Modelos TypeScript
-│   │   ├── services/        # ApiService e Interceptor JWT Bearer
-│   │   ├── app.ts           # Lógica y estado reactivo con Signals
-│   │   ├── app.html         # Plantilla interactiva con diseño de tickets e iconos SVG
-│   │   └── app.css          # Estilos del sistema de diseño UTP (Syne + Space Mono)
+│   │   ├── components/      # 14 componentes modulares (Sidebar, Catálogo, Ticket, Pedidos, Admin, Modales)
+│   │   ├── models/          # Modelos TypeScript (Pedido, Producto, Kardex, Preferencias)
+│   │   ├── services/        # ApiService, EventosService (SSE) e Interceptor JWT Bearer
+│   │   ├── state/           # CafeteriaStore (estado reactivo centralizado con Signals)
+│   │   ├── utils/           # Funciones puras y pruebas unitarias de precios, combos y SLA
+│   │   ├── app.ts           # Componente Shell principal
+│   │   ├── app.html         # Layout principal + barra de navegación móvil inferior
+│   │   └── app.css          # Estilos UTP (Syne + Space Mono) + Diseño Responsive y Modo Oscuro
 │   └── package.json
 ├── data/                    # Colecciones de prueba para Postman y REST Client
 ├── pom.xml                  # Dependencias Maven y configuración del compilador Java 25
@@ -200,22 +203,35 @@ Una vez iniciado el backend, puedes probar y consultar todos los endpoints de ma
 | `POST` | `/api/auth/registro` | Público | Registro público de nuevos estudiantes. |
 | `GET` | `/api/auth/me` | Autenticado | Obtiene los datos del usuario autenticado. |
 | `GET` | `/api/productos` | Público | Catálogo completo (soporta filtros `?categoria=` y `?disponible=`). |
-| `POST/PUT/DELETE` | `/api/productos/**` | `CAFETERIA` | Gestión de productos, imágenes y stock. |
-| `GET` | `/api/pedidos` | Autenticado | Historial de pedidos (propios para estudiantes, global para admin). |
-| `POST` | `/api/pedidos` | Autenticado | Emite un pedido y descuenta el stock en base de datos. |
-| `PATCH` | `/api/pedidos/{id}/estado` | Autenticado | Cambio de estado (`NUEVO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`). |
-| `GET` | `/api/pedidos/recaudacion` | `CAFETERIA` | Total recaudado de pedidos entregados (`?fecha=YYYY-MM-DD`). |
+| `GET` | `/api/catalogo/extras` | Público | Catálogo oficial de adicionales/extras con precios validados en servidor. |
+| `GET` | `/api/eventos` | Público | Stream **SSE (Server-Sent Events)** en tiempo real para comandas, stock y cocina. |
+| `GET/PUT` | `/api/preferencias/me` | Autenticado | Favoritos, pago/crema preferidos, tema oscuro y onboarding en base de datos. |
+| `POST/PUT/DELETE` | `/api/productos/**` | `CAFETERIA` | Gestión de productos, imágenes, reabastecimiento crítico y stock. |
+| `GET` | `/api/productos/{id}/kardex` | `CAFETERIA` | Kardex paginado del plato (en curso, entregadas, recaudado y devoluciones). |
+| `GET` | `/api/pedidos` | Autenticado | Pedidos activos (`?vista=activos`) o listado completo según rol. |
+| `GET` | `/api/pedidos/historial` | Autenticado | Historial paginado de órdenes entregadas y canceladas (`?page=0&size=10`). |
+| `GET` | `/api/pedidos/resumen-cliente` | Autenticado | Puntos UTP disponibles, ahorro acumulado y plato más pedido del estudiante. |
+| `POST` | `/api/pedidos` | Autenticado | Emite un pedido (valida extras, combos y puntos en servidor) y descuenta stock. |
+| `PATCH` | `/api/pedidos/{id}/estado` | Autenticado | Máquina de estados progresiva (`NUEVO` → `EN_PREPARACION` → `LISTO` → `ENTREGADO`). |
+| `PATCH` | `/api/pedidos/estado-cocina` | `CAFETERIA` | Pausa o reabre la recepción de órdenes (persistido en tabla `configuracion`). |
+| `GET` | `/api/pedidos/recaudacion` | `CAFETERIA` | Arqueo de caja por canal (`Yape/Plin/Tarjeta`), Top ventas y CSAT (`?fecha=`). |
 | `CRUD` | `/api/usuarios/**` | `CAFETERIA` | Administración de usuarios y asignación de roles. |
 
 ---
 
 ## 🧪 Pruebas Automatizadas y Postman
 
-### Ejecutar Pruebas Unitarias (Backend)
+### Ejecutar Pruebas Unitarias e Integración (Backend — 37 tests)
 Las pruebas unitarias y de integración utilizan una base de datos **H2 en memoria**, por lo que se pueden ejecutar incluso sin tener MySQL encendido:
 
 ```powershell
 .\mvnw.cmd test
+```
+
+### Ejecutar Pruebas Unitarias (Frontend — Vitest)
+```powershell
+cd frontend
+npx ng test --watch=false
 ```
 
 ### Colección de Postman

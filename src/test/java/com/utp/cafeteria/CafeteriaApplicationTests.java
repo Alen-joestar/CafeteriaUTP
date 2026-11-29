@@ -373,6 +373,70 @@ class CafeteriaApplicationTests {
     }
 
     @Test
+    void flujoCompletoDePedidoConExtrasEnServidorPasoAListoYEntregaConPin() throws Exception {
+        Usuario estudiante = crearEstudiante();
+        String studentToken = iniciarSesion(estudiante.getCodigo(), STUDENT_PASSWORD);
+
+        Producto sandwich = productos.saveAndFlush(new Producto(null, "Hamburguesa Flujo E2E", "Res",
+                7.0, "SANDWICH", true, null, 10));
+        Producto bebida = productos.saveAndFlush(new Producto(null, "Refresco Flujo E2E", "Maracuyá",
+                3.0, "BEBIDAS", true, null, 10));
+
+        // 1. Estudiante emite pedido con Combo Dúo (-1.0) + extra QUESO (+1.5) y pago UTP Pay
+        // Total esperado: 7.0 + 3.0 + 1.5 - 1.0 = 10.5
+        String bodyPedido = """
+                {"metodoPago":"YAPE","referenciaPago":"UTPPAY-E2E-999","extrasIds":["QUESO"],"items":[{"productoId":%d,"cantidad":1},{"productoId":%d,"cantidad":1}]}
+                """.formatted(sandwich.getId(), bebida.getId());
+
+        MvcResult creado = mockMvc.perform(conToken(post("/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON).content(bodyPedido), studentToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("NUEVO"))
+                .andExpect(jsonPath("$.estadoPago").value("PAGADO"))
+                .andExpect(jsonPath("$.montoExtras").value(1.5))
+                .andExpect(jsonPath("$.descuentoCombo").value(1.0))
+                .andExpect(jsonPath("$.total").value(10.5))
+                .andExpect(jsonPath("$.pinEntrega").isNotEmpty())
+                .andReturn();
+
+        long pedidoId = idDe(creado);
+        String codigo = JsonPath.read(creado.getResponse().getContentAsString(), "$.codigo");
+        String pin = JsonPath.read(creado.getResponse().getContentAsString(), "$.pinEntrega");
+
+        // 2. Admin pasa el pedido a EN_PREPARACION y luego a LISTO
+        mockMvc.perform(comoAdmin(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"EN_PREPARACION\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EN_PREPARACION"));
+
+        mockMvc.perform(comoAdmin(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"LISTO\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("LISTO"));
+
+        // 3. El pedido aparece en el monitor público de barra y es verificable por QR
+        mockMvc.perform(get("/api/pedidos/monitor-barra"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].codigo").value(codigo));
+
+        mockMvc.perform(get("/api/pedidos/verificar-qr")
+                .param("codigo", codigo)
+                .param("pin", pin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("LISTO"));
+
+        // 4. Admin valida la entrega en barra ingresando el PIN de 4 dígitos
+        mockMvc.perform(comoAdmin(post("/api/pedidos/validar-entrega")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"codigoOPin\":\"" + pin + "\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ENTREGADO"))
+                .andExpect(jsonPath("$.estadoPago").value("PAGADO"));
+    }
+
+    @Test
     void cafeteriaPuedeActualizarYEliminarPedido() throws Exception {
         MvcResult creado = mockMvc.perform(comoAdmin(post("/api/pedidos")
                 .contentType(MediaType.APPLICATION_JSON)
