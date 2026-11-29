@@ -74,7 +74,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   </span>
                   <span
                     class="ready-code"
-                    style="background: #FDE047; color: var(--ink); margin-left: 8px; font-size: 0.72rem;"
+                    style="background: #FDE047; color: #141413; margin-left: 8px; font-size: 0.72rem;"
                   >
                     PIN BARRA: {{ ped.pinEntrega || '2026' }}
                   </span>
@@ -89,7 +89,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               </div>
 
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <span class="ready-code" style="background: var(--ink);">
+                <span class="ready-code" style="background: #141413; color: #FFFDF9;">
                   {{ ped.metodoPago }} · {{ ped.estadoPago }}
                 </span>
                 <span
@@ -188,7 +188,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               <div
                 class="font-mono"
                 [style.background]="ped.incidenciaEstado === 'RESUELTA' ? 'var(--green-soft)' : 'var(--amber-soft)'"
-                [style.color]="ped.incidenciaEstado === 'RESUELTA' ? '#0F766E' : '#92400E'"
+                [style.color]="ped.incidenciaEstado === 'RESUELTA' ? 'var(--green-ink)' : 'var(--amber-ink)'"
                 style="font-size: 0.73rem; padding: 8px 12px; margin-bottom: 8px; border: 1px solid currentColor;"
               >
                 <strong>TICKET ITIL [{{ ped.incidenciaEstado }}] · {{ ped.incidenciaTipo }}:</strong>
@@ -200,7 +200,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             }
 
             @if (ped.cremasYExtras) {
-              <p class="font-mono" style="font-size: 0.74rem; color: var(--ink); background: #F5F2EB; padding: 6px 10px; margin-bottom: 6px;">
+              <p class="font-mono" style="font-size: 0.74rem; color: var(--ink); background: var(--bg-warm); padding: 6px 10px; margin-bottom: 6px;">
                 Personalización: {{ ped.cremasYExtras }}
               </p>
             }

@@ -83,7 +83,7 @@ export function calcularSla(
   if (min < 5) {
     return {
       minutos: min,
-      color: '#0F766E',
+      color: 'var(--green-ink)',
       fondo: 'var(--green-soft)',
       etiqueta: `SLA EN TIEMPO · ${min}m`,
       vencido: false
@@ -92,7 +92,7 @@ export function calcularSla(
   if (min <= 10) {
     return {
       minutos: min,
-      color: '#92400E',
+      color: 'var(--amber-ink)',
       fondo: 'var(--amber-soft)',
       etiqueta: `SLA POR VENCER · ${min}m`,
       vencido: false

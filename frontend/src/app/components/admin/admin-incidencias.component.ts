@@ -32,12 +32,12 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               </span>
             </div>
 
-            <p class="font-mono" style="font-size: 0.78rem; background: #F5F2EB; padding: 8px 12px; margin-bottom: 10px;">
+            <p class="font-mono" style="font-size: 0.78rem; background: var(--bg-warm); color: var(--ink); padding: 8px 12px; margin-bottom: 10px;">
               <strong>Reporte del Estudiante:</strong> "{{ inc.incidenciaDetalle }}"
             </p>
 
             @if (inc.incidenciaRespuesta) {
-              <p class="font-mono" style="font-size: 0.76rem; background: var(--green-soft); color: #0F766E; padding: 8px 12px; margin-bottom: 8px;">
+              <p class="font-mono" style="font-size: 0.76rem; background: var(--green-soft); color: var(--green-ink); padding: 8px 12px; margin-bottom: 8px;">
                 <strong>Acción Correctiva Registrada:</strong> "{{ inc.incidenciaRespuesta }}"
               </p>
             }

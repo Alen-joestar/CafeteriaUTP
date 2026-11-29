@@ -41,7 +41,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <strong>★ Puntos UTP Acumulados:</strong>
                 <strong style="color: var(--utp-red);">{{ store.puntosUtpDisponibles() }} / 100 pts</strong>
               </div>
-              <div style="height: 6px; background: #DED8CA; border-radius: 99px; overflow: hidden; margin-bottom: 4px;">
+              <div style="height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 4px;">
                 <div
                   style="height: 100%; background: var(--utp-red);"
                   [style.width.%]="store.puntosUtpDisponibles() > 100 ? 100 : store.puntosUtpDisponibles()"
@@ -55,15 +55,15 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             <!-- 3 Mini-Tarjetas de Actividad y Ahorro Universitario -->
             @if (store.resumenPerfilEstudiante(); as resEst) {
               <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
-                <div class="font-mono" style="background: #FFFFFF; border: 1px solid var(--ink); border-radius: 10px; padding: 7px 8px;">
+                <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 7px 8px;">
                   <small style="color: var(--muted); font-size: 0.62rem; display: block;">ÓRDENES ENTREGADAS</small>
                   <strong style="font-size: 0.95rem;">{{ resEst.entregados }}</strong>
                 </div>
-                <div class="font-mono" style="background: var(--green-soft); border: 1px solid var(--ink); border-radius: 10px; padding: 7px 8px;">
-                  <small style="color: #0F766E; font-size: 0.62rem; display: block;">AHORRO UTP TOTAL</small>
-                  <strong style="font-size: 0.95rem; color: #0F766E;">S/ {{ resEst.ahorroTotal | number: '1.2-2' }}</strong>
+                <div class="font-mono" style="background: var(--green-soft); border: 1px solid var(--green-ink); border-radius: 10px; padding: 7px 8px;">
+                  <small style="color: var(--green-ink); font-size: 0.62rem; display: block;">AHORRO UTP TOTAL</small>
+                  <strong style="font-size: 0.95rem; color: var(--green-ink);">S/ {{ resEst.ahorroTotal | number: '1.2-2' }}</strong>
                 </div>
-                <div class="font-mono" style="background: #FFFFFF; border: 1px solid var(--ink); border-radius: 10px; padding: 7px 8px;">
+                <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 7px 8px;">
                   <small style="color: var(--muted); font-size: 0.62rem; display: block;">FAVORITOS (★)</small>
                   <strong style="font-size: 0.95rem;">{{ resEst.favoritos.length }} platos</strong>
                 </div>
@@ -72,7 +72,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               @if (resEst.platoMasPedido; as topPlato) {
                 <div
                   class="font-mono"
-                  style="background: #FFFFFF; border: 1px dashed var(--ink); border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.73rem;"
+                  style="background: var(--surface); border: 1px dashed var(--ink); border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.73rem;"
                 >
                   <div>
                     <span style="color: var(--muted);">Tu plato más pedido ({{ topPlato.cantidad }}x):</span><br />
@@ -154,19 +154,19 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;">
               <div class="font-mono" style="background: var(--bg-warm); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
                 <small style="color: var(--muted); font-size: 0.63rem; display: block;">RECAUDACIÓN DEL DÍA</small>
-                <strong style="font-size: 1rem; color: #0F766E;">S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
+                <strong style="font-size: 1rem; color: var(--green-ink);">S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
               </div>
               <div class="font-mono" style="background: var(--bg-warm); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
                 <small style="color: var(--muted); font-size: 0.63rem; display: block;">COMANDAS EN CURSO</small>
                 <strong style="font-size: 1rem;">{{ store.pedidosEnCurso().length }} activas</strong>
               </div>
-              <div class="font-mono" style="background: #FFFFFF; border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
+              <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
                 <small style="color: var(--muted); font-size: 0.63rem; display: block;">STOCK CRÍTICO (≤ 5)</small>
                 <strong style="font-size: 0.92rem;" [style.color]="store.productosStockCriticoCount() > 0 ? 'var(--utp-red)' : 'var(--ink)'">
                   {{ store.productosStockCriticoCount() }} insumos
                 </strong>
               </div>
-              <div class="font-mono" style="background: #FFFFFF; border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
+              <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
                 <small style="color: var(--muted); font-size: 0.63rem; display: block;">TICKETS ITIL ABIERTOS</small>
                 <strong style="font-size: 0.92rem;" [style.color]="store.incidenciasAbiertasCount() > 0 ? 'var(--utp-red)' : 'var(--ink)'">
                   {{ store.incidenciasAbiertasCount() }} pendientes
@@ -179,7 +179,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             >
               <span class="font-mono" style="font-size: 0.72rem;">
                 <strong>Recepción Cocina:</strong>
-                <span [style.color]="store.cocinaAbierta() ? '#0F766E' : 'var(--utp-red)'">
+                <span [style.color]="store.cocinaAbierta() ? 'var(--green-ink)' : 'var(--utp-red)'">
                   {{ store.cocinaAbierta() ? '● ABIERTA' : '● EN PAUSA' }}
                 </span>
               </span>

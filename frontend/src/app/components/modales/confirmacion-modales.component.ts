@@ -25,11 +25,11 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <small style="color: var(--muted);">STOCK DISPONIBLE</small><br />
                 <strong style="font-size: 1.15rem;">{{ prodK.stock ?? '∞' }} u.</strong>
               </div>
-              <div style="background: var(--amber-soft); border: 1px solid #92400E; padding: 10px; color: #92400E;">
+              <div style="background: var(--amber-soft); border: 1px solid var(--amber-ink); padding: 10px; color: var(--amber-ink);">
                 <small>EN COCINA / BARRA</small><br />
                 <strong style="font-size: 1.15rem;">{{ kdx.enCurso }} u.</strong>
               </div>
-              <div style="background: var(--green-soft); border: 1px solid #0F766E; padding: 10px; color: #0F766E;">
+              <div style="background: var(--green-soft); border: 1px solid var(--green-ink); padding: 10px; color: var(--green-ink);">
                 <small>ENTREGADAS (VENTA)</small><br />
                 <strong style="font-size: 1.05rem;">{{ kdx.entregadas }} u. (S/ {{ kdx.recaudado | number: '1.2-2' }})</strong>
               </div>
@@ -107,7 +107,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               />
             </div>
             @if (pedInc.incidenciaRespuesta) {
-              <div class="font-mono" style="background: var(--green-soft); color: #0F766E; padding: 10px; font-size: 0.75rem; margin-bottom: 10px;">
+              <div class="font-mono" style="background: var(--green-soft); color: var(--green-ink); padding: 10px; font-size: 0.75rem; margin-bottom: 10px;">
                 <strong>Respuesta de Cafetería:</strong> "{{ pedInc.incidenciaRespuesta }}"
               </div>
             }

@@ -128,7 +128,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                     <strong class="font-mono" style="font-size: 1.02rem;">#{{ ped.codigo }}</strong>
                     <span
                       class="ready-code"
-                      style="background: #FDE047; color: var(--ink); font-size: 0.66rem; padding: 2px 8px;"
+                      style="background: #FDE047; color: #141413; font-size: 0.66rem; padding: 2px 8px;"
                     >
                       PIN: {{ ped.pinEntrega || '2026' }}
                     </span>
@@ -197,7 +197,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               @if (ped.cremasYExtras) {
                 <div
                   class="font-mono"
-                  style="font-size: 0.71rem; color: var(--ink); background: #EFECE6; padding: 5px 9px; margin-bottom: 6px;"
+                  style="font-size: 0.71rem; color: var(--ink); background: var(--bg-warm); padding: 5px 9px; margin-bottom: 6px;"
                 >
                   {{ ped.cremasYExtras }}
                 </div>
@@ -206,7 +206,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               @if (ped.mensaje) {
                 <div
                   class="font-mono"
-                  style="font-size: 0.72rem; color: var(--muted); background: #F5F2EB; padding: 6px 10px; margin-bottom: 6px;"
+                  style="font-size: 0.72rem; color: var(--muted); background: var(--bg-warm); padding: 6px 10px; margin-bottom: 6px;"
                 >
                   Nota: "{{ ped.mensaje }}"
                 </div>
@@ -224,7 +224,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               @if (ped.calificacion) {
                 <div
                   class="font-mono"
-                  style="font-size: 0.71rem; color: #0F766E; background: var(--green-soft); padding: 4px 10px; margin-bottom: 8px;"
+                  style="font-size: 0.71rem; color: var(--green-ink); background: var(--green-soft); padding: 4px 10px; margin-bottom: 8px;"
                 >
                   Calificación del Estudiante: {{ ped.calificacion }} / 5 ★
                 </div>
@@ -264,7 +264,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 } @else {
                   <span
                     class="action-pill"
-                    style="min-width: 138px; justify-content: center; background: var(--green-soft); color: #0F766E; border-color: #5EEAD4; cursor: default;"
+                    style="min-width: 138px; justify-content: center; background: var(--green-soft); color: var(--green-ink); border-color: var(--green); cursor: default;"
                   >
                     <svg class="icon-sm" viewBox="0 0 24 24">
                       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />

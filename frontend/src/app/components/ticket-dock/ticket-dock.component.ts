@@ -112,7 +112,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <strong>★ PUNTOS UTP:</strong>
                 <strong style="color: var(--utp-red);">{{ store.puntosUtpDisponibles() }} / 100 pts</strong>
               </div>
-              <div style="height: 5px; background: #DED8CA; border-radius: 99px; overflow: hidden; margin-top: 4px;">
+              <div style="height: 5px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 4px;">
                 <div
                   style="height: 100%; background: var(--utp-red); transition: width 0.25s ease;"
                   [style.width.%]="store.puntosUtpDisponibles() > 100 ? 100 : store.puntosUtpDisponibles()"
@@ -203,7 +203,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <div
                   class="font-mono"
                   [style.background]="store.descuentoComboCarrito() > 0 ? 'var(--green-soft)' : 'var(--amber-soft)'"
-                  [style.color]="store.descuentoComboCarrito() > 0 ? '#0F766E' : '#92400E'"
+                  [style.color]="store.descuentoComboCarrito() > 0 ? 'var(--green-ink)' : 'var(--amber-ink)'"
                   style="font-size: 0.68rem; font-weight: 700; padding: 6px 8px; margin-top: 6px; border: 1px dashed currentColor;"
                 >
                   {{ store.sugerenciaComboCarrito() }}
@@ -267,7 +267,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   min="07:00"
                   max="22:00"
                   [(ngModel)]="store.horaRecojoPersonalizada"
-                  style="border: 1.5px solid var(--ink); padding: 3px 8px; font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 700; background: #fff;"
+                  style="border: 1.5px solid var(--ink); padding: 3px 8px; font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 700; background: var(--surface); color: var(--ink);"
                 />
               </div>
               <div class="chip-group" style="margin-bottom: 0;">
