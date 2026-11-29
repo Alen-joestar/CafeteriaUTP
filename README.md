@@ -85,20 +85,30 @@ git clone https://github.com/Alen-joestar/CafeteriaUTP.git
 cd CafeteriaUTP
 ```
 
-### 2. Encender MySQL en XAMPP
-1. Abre el **XAMPP Control Panel**.
-2. Presiona **Start** en el módulo **MySQL** (puerto estándar: `3306`).
+### 2. Opción A — Ejecución con Docker Compose (1 comando)
+Si tienes **Docker Desktop** instalado, puedes levantar simultáneamente **MySQL 8.4**, el **Backend Spring Boot** (`:8080`) y el **Frontend Angular + Nginx** (`:4200`) desde la raíz del proyecto:
+
+```bash
+docker compose up --build
+```
+
+---
+
+### 3. Opción B — Ejecución Local con XAMPP (Desarrollo)
+1. Abre el **XAMPP Control Panel** y presiona **Start** en el módulo **MySQL** (puerto estándar: `3306`).
 > **Importante:** No necesitas crear tablas ni insertar datos a mano. La aplicación se encarga de crear la base `cafeteria_db`, todas las tablas y sembrar los productos y usuarios iniciales de manera 100% automática al arrancar.
 
-### 3. Iniciar el Backend (Terminal 1)
-En la carpeta raíz del proyecto (`CafeteriaUTP`):
+#### Iniciar el Backend (Terminal 1)
+En la carpeta `backend/` del proyecto:
 
 *   **En Windows (PowerShell / CMD):**
     ```powershell
+    cd backend
     .\mvnw.cmd spring-boot:run
     ```
 *   **En Linux / macOS:**
     ```bash
+    cd backend
     chmod +x mvnw
     ./mvnw spring-boot:run
     ```
@@ -109,7 +119,7 @@ El servidor estará listo cuando veas el mensaje:
 *   **URL de la API:** `http://localhost:8080`
 *   **Documentación Swagger UI:** `http://localhost:8080/swagger-ui.html`
 
-### 4. Iniciar el Frontend (Terminal 2)
+#### Iniciar el Frontend (Terminal 2)
 Abre una **segunda terminal**, navega a la carpeta `frontend`, instala dependencias e inicia el servidor de Angular:
 
 ```bash
@@ -161,26 +171,34 @@ Variables disponibles:
 
 ```text
 CafeteriaUTP/
-├── src/main/java/com/utp/cafeteria/
-│   ├── config/              # Seguridad (CORS, JWT), OpenAPI Swagger y BootstrapData (Semillas)
-│   ├── controller/          # Endpoints REST (Auth, Productos, Pedidos, Usuarios)
-│   ├── model/               # Entidades JPA (Usuario, Producto, Pedido, ItemPedido) y DTOs
-│   ├── repository/          # Repositorios Spring Data JPA
-│   ├── security/            # Servicios y filtros de autenticación JWT
-│   └── service/             # Lógica de negocio (validación y deducción de stock, recaudación)
-├── src/main/resources/
-│   └── application.properties # Configuración de conexión y puertos
-├── src/test/                # Suite de pruebas unitarias y de integración con H2
-├── frontend/                # Aplicación Web Angular 22
+├── backend/                 # Servidor Spring Boot 4 (Java 25)
+│   ├── src/main/java/com/utp/cafeteria/
+│   │   ├── config/          # Seguridad (CORS, JWT), OpenAPI Swagger y BootstrapData (Semillas)
+│   │   ├── controller/      # Endpoints REST (Auth, Productos, Catálogo, Eventos SSE, Pedidos, Preferencias, Usuarios)
+│   │   ├── model/           # Entidades JPA y DTOs
+│   │   ├── repository/      # Repositorios Spring Data JPA
+│   │   ├── security/        # Servicios y filtros de autenticación JWT
+│   │   └── service/         # Lógica de negocio (precios en servidor, SSE, stock, arqueo)
+│   ├── src/main/resources/
+│   │   └── application.properties
+│   ├── src/test/            # Suite de 37 pruebas unitarias y de integración con H2
+│   ├── Dockerfile           # Imagen multi-etapa (Maven -> Eclipse Temurin 25 JRE)
+│   └── pom.xml
+├── frontend/                # Aplicación Web Angular 22 (Arquitectura Modular)
 │   ├── src/app/
-│   │   ├── models/          # Modelos TypeScript
-│   │   ├── services/        # ApiService e Interceptor JWT Bearer
-│   │   ├── app.ts           # Lógica y estado reactivo con Signals
-│   │   ├── app.html         # Plantilla interactiva con diseño de tickets e iconos SVG
-│   │   └── app.css          # Estilos del sistema de diseño UTP (Syne + Space Mono)
+│   │   ├── components/      # 14 componentes modulares (Sidebar, Catálogo, Ticket, Pedidos, Admin, Modales)
+│   │   ├── models/          # Modelos TypeScript (Pedido, Producto, Kardex, Preferencias)
+│   │   ├── services/        # ApiService, EventosService (SSE) e Interceptor JWT Bearer
+│   │   ├── state/           # CafeteriaStore (estado reactivo centralizado con Signals)
+│   │   ├── utils/           # Funciones puras y pruebas unitarias de precios, combos y SLA
+│   │   ├── app.ts           # Componente Shell principal
+│   │   ├── app.html         # Layout principal + barra de navegación móvil inferior
+│   │   └── app.css          # Estilos UTP (Syne + Space Mono) + Diseño Responsive y Modo Oscuro
+│   ├── Dockerfile           # Imagen multi-etapa (Node 22 -> Nginx Alpine)
+│   ├── nginx.conf           # Configuración SPA + proxy inverso hacia backend:8080
 │   └── package.json
 ├── data/                    # Colecciones de prueba para Postman y REST Client
-├── pom.xml                  # Dependencias Maven y configuración del compilador Java 25
+├── docker-compose.yml       # Orquestación completa (MySQL 8.4 + Backend + Frontend)
 └── README.md
 ```
 
@@ -200,22 +218,36 @@ Una vez iniciado el backend, puedes probar y consultar todos los endpoints de ma
 | `POST` | `/api/auth/registro` | Público | Registro público de nuevos estudiantes. |
 | `GET` | `/api/auth/me` | Autenticado | Obtiene los datos del usuario autenticado. |
 | `GET` | `/api/productos` | Público | Catálogo completo (soporta filtros `?categoria=` y `?disponible=`). |
-| `POST/PUT/DELETE` | `/api/productos/**` | `CAFETERIA` | Gestión de productos, imágenes y stock. |
-| `GET` | `/api/pedidos` | Autenticado | Historial de pedidos (propios para estudiantes, global para admin). |
-| `POST` | `/api/pedidos` | Autenticado | Emite un pedido y descuenta el stock en base de datos. |
-| `PATCH` | `/api/pedidos/{id}/estado` | Autenticado | Cambio de estado (`NUEVO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`). |
-| `GET` | `/api/pedidos/recaudacion` | `CAFETERIA` | Total recaudado de pedidos entregados (`?fecha=YYYY-MM-DD`). |
+| `GET` | `/api/catalogo/extras` | Público | Catálogo oficial de adicionales/extras con precios validados en servidor. |
+| `GET` | `/api/eventos` | Público | Stream **SSE (Server-Sent Events)** en tiempo real para comandas, stock y cocina. |
+| `GET/PUT` | `/api/preferencias/me` | Autenticado | Favoritos, pago/crema preferidos, tema oscuro y onboarding en base de datos. |
+| `POST/PUT/DELETE` | `/api/productos/**` | `CAFETERIA` | Gestión de productos, imágenes, reabastecimiento crítico y stock. |
+| `GET` | `/api/productos/{id}/kardex` | `CAFETERIA` | Kardex paginado del plato (en curso, entregadas, recaudado y devoluciones). |
+| `GET` | `/api/pedidos` | Autenticado | Pedidos activos (`?vista=activos`) o listado completo según rol. |
+| `GET` | `/api/pedidos/historial` | Autenticado | Historial paginado de órdenes entregadas y canceladas (`?page=0&size=10`). |
+| `GET` | `/api/pedidos/resumen-cliente` | Autenticado | Puntos UTP disponibles, ahorro acumulado y plato más pedido del estudiante. |
+| `POST` | `/api/pedidos` | Autenticado | Emite un pedido (valida extras, combos y puntos en servidor) y descuenta stock. |
+| `PATCH` | `/api/pedidos/{id}/estado` | Autenticado | Máquina de estados progresiva (`NUEVO` → `EN_PREPARACION` → `LISTO` → `ENTREGADO`). |
+| `PATCH` | `/api/pedidos/estado-cocina` | `CAFETERIA` | Pausa o reabre la recepción de órdenes (persistido en tabla `configuracion`). |
+| `GET` | `/api/pedidos/recaudacion` | `CAFETERIA` | Arqueo de caja por canal (`Yape/Plin/Tarjeta`), Top ventas y CSAT (`?fecha=`). |
 | `CRUD` | `/api/usuarios/**` | `CAFETERIA` | Administración de usuarios y asignación de roles. |
 
 ---
 
 ## 🧪 Pruebas Automatizadas y Postman
 
-### Ejecutar Pruebas Unitarias (Backend)
+### Ejecutar Pruebas Unitarias e Integración (Backend — 37 tests)
 Las pruebas unitarias y de integración utilizan una base de datos **H2 en memoria**, por lo que se pueden ejecutar incluso sin tener MySQL encendido:
 
 ```powershell
+cd backend
 .\mvnw.cmd test
+```
+
+### Ejecutar Pruebas Unitarias (Frontend — Vitest)
+```powershell
+cd frontend
+npx ng test --watch=false
 ```
 
 ### Colección de Postman

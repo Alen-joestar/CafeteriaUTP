@@ -36,8 +36,8 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 3000;
-  background: var(--ink);
-  color: #fff;
+  background: #141413;
+  color: #FFFDF9;
   padding: 12px 22px;
   border-radius: 999px;
   border: 2px solid var(--utp-red);
@@ -47,6 +47,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  max-width: min(92vw, 560px);
+  width: max-content;
+  height: fit-content;
   animation: popIn 0.2s ease;
 }
 
@@ -68,7 +71,7 @@
 
 /* ==================== COLUMNA 1: SIDEBAR & LOGO UTP OFICIAL ==================== */
 .sidebar {
-  background: var(--ink);
+  background: #141413;
   color: #fff;
   padding: 24px 18px;
   display: flex;
@@ -214,7 +217,7 @@
   height: 38px;
   border-radius: 50%;
   background: #FDE047;
-  color: var(--ink);
+  color: #141413;
   display: grid;
   place-items: center;
   font-family: 'Syne', sans-serif;
@@ -362,7 +365,7 @@
 
 /* Banner en Arco Asimétrico */
 .arch-hero {
-  background: var(--ink);
+  background: #141413;
   color: #FFFDF9;
   border-radius: 0 110px 0 48px;
   border-left: 8px solid var(--utp-red);
@@ -445,7 +448,7 @@
   gap: 8px;
   border: 1.5px solid var(--ink);
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
   padding: 10px 18px;
   border-radius: 18px 18px 0 18px;
   font-family: 'Syne', sans-serif;
@@ -459,6 +462,7 @@
 .btn-all-reset.active {
   background: var(--utp-red);
   border-color: var(--utp-red);
+  color: #fff;
 }
 
 .select-category-wrap {
@@ -575,7 +579,7 @@
   position: absolute;
   top: 12px;
   right: 16px;
-  background: var(--ink);
+  background: #141413;
   color: #FDE047;
   font-family: 'Space Mono', monospace;
   font-size: 0.66rem;
@@ -615,8 +619,8 @@
 
 .fav-orb.active {
   background: #FDE047;
-  color: var(--ink);
-  border-color: var(--ink);
+  color: #141413;
+  border-color: #141413;
 }
 
 .star-btn {
@@ -635,7 +639,7 @@
 .star-btn.active,
 .star-btn:hover {
   background: #FDE047;
-  color: var(--ink);
+  color: #141413;
 }
 
 .prod-crud-row {
@@ -726,7 +730,7 @@
   align-items: center;
   gap: 6px;
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
   border: none;
   padding: 9px 15px;
   border-radius: 999px;
@@ -734,11 +738,12 @@
   font-weight: 700;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .btn-add-dome:hover:not(:disabled) {
   background: var(--utp-red);
+  color: #fff;
 }
 
 .btn-add-dome:disabled {
@@ -794,7 +799,7 @@
   gap: 6px;
   padding: 9px 10px;
   border-radius: 999px;
-  background: #F2EFE9;
+  background: var(--bg-warm);
   text-align: center;
   font-family: 'Space Mono', monospace;
   font-size: 0.71rem;
@@ -804,8 +809,8 @@
 
 .step-node.done {
   background: var(--green-soft);
-  color: #0F766E;
-  border: 1px solid #5EEAD4;
+  color: var(--green-ink);
+  border: 1px solid var(--green);
 }
 
 .step-node.active {
@@ -837,7 +842,7 @@
 }
 
 .kpi-arch.highlight {
-  background: var(--ink);
+  background: #141413;
   color: #fff;
   border-bottom-color: var(--utp-red);
 }
@@ -962,7 +967,7 @@
 .action-pill:hover,
 .action-pill.active-filter {
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
 }
 
 .action-pill.green {
@@ -1004,27 +1009,29 @@
 .paper-receipt {
   background: var(--surface);
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px 20px;
+  padding: 20px 18px;
   position: relative;
   box-shadow: 0 14px 34px rgba(20, 20, 19, 0.1);
   background-image:
     radial-gradient(circle at 10px 0, var(--bg-sand) 6px, transparent 7px),
     radial-gradient(circle at 10px 100%, var(--bg-sand) 6px, transparent 7px);
   background-size: 20px 100%;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .receipt-head {
   text-align: center;
   border-bottom: 2px dashed var(--ink);
-  padding-bottom: 12px;
+  padding-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .receipt-head h3 {
-  font-size: 1.12rem;
+  font-size: 1.08rem;
   letter-spacing: 0.04em;
   display: inline-flex;
   align-items: center;
@@ -1040,9 +1047,10 @@
 }
 
 .receipt-items {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 150px;
   overflow-y: auto;
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
 .receipt-row {
@@ -1050,7 +1058,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 0;
+  padding: 8px 0;
   border-bottom: 1px dotted var(--line);
   font-family: 'Space Mono', monospace;
   font-size: 0.76rem;
@@ -1068,48 +1076,53 @@
   border-radius: 50%;
   border: 1px solid var(--ink);
   background: transparent;
+  color: var(--ink);
   font-weight: 700;
   cursor: pointer;
 }
 
 .qty-btn:hover {
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
 }
 
 .receipt-pay-box {
   border-top: 2px dashed var(--ink);
-  padding-top: 12px;
+  padding-top: 10px;
+  flex-shrink: 0;
 }
 
 .pay-selector {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .pay-option {
   border: 1.5px solid var(--ink);
   background: transparent;
-  padding: 7px 4px;
+  color: var(--ink);
+  padding: 6px 4px;
   border-radius: 99px;
   font-family: 'Space Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .pay-option.active {
-  background: var(--ink);
+  background: #141413;
+  border-color: #FDE047;
   color: #FDE047;
 }
 
 .receipt-input {
   width: 100%;
-  padding: 8px 11px;
+  padding: 7px 11px;
   border: 1px solid var(--line);
-  background: #F7F4EC;
+  background: var(--bg-warm);
+  color: var(--ink);
   font-family: 'Space Mono', monospace;
   font-size: 0.74rem;
   margin-bottom: 6px;
@@ -1214,7 +1227,8 @@
   width: 100%;
   padding: 9px 12px;
   border: 1.5px solid var(--ink);
-  background: #fff;
+  background: var(--surface);
+  color: var(--ink);
   font-family: inherit;
   font-size: 0.88rem;
   outline: none;
@@ -1314,7 +1328,7 @@
 }
 
 .scanner-bar {
-  background: var(--ink);
+  background: #141413;
   color: #fff;
   border-radius: 999px;
   padding: 10px 18px;
@@ -1350,4 +1364,597 @@
   font-size: 0.75rem;
   color: var(--ink);
 }
+
+/* ==================== SKELETON LOADERS, GUÍA DE PRIMER USO Y DESHACER ==================== */
+@keyframes skeletonPulse {
+  0% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+.skeleton-card {
+  pointer-events: none;
+  animation: skeletonPulse 1.3s ease-in-out infinite;
+}
+
+.skeleton-circle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  margin: -40px auto 14px;
+  background: var(--line);
+  border: 5px solid var(--surface);
+}
+
+.skeleton-line {
+  height: 12px;
+  background: var(--line);
+  border-radius: 99px;
+  margin: 8px auto;
+}
+
+.onboarding-banner {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-left: 6px solid var(--utp-red);
+  border-radius: 22px 22px 0 22px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.74rem;
+}
+
+.onboarding-step-pill {
+  background: var(--bg-warm);
+  border: 1px dashed var(--ink);
+  padding: 5px 10px;
+  border-radius: 99px;
+}
+
+.toast-undo-btn {
+  margin-left: 8px;
+  background: #FDE047;
+  color: #141413;
+  border: none;
+  border-radius: 99px;
+  padding: 3px 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .field-group input,
+[data-theme="dark"] .field-group select,
+[data-theme="dark"] .field-group textarea,
+[data-theme="dark"] .receipt-input,
+[data-theme="dark"] .boleta-thermal {
+  background: var(--bg-warm);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* ==================== ANIMACIONES PERSONALIZADAS: TACTILE TICKET & CAFÉ MOTION ==================== */
+@keyframes starPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.38) rotate(-14deg);
+  }
+  70% {
+    transform: scale(0.92) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes chipBounce {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1) translateY(-2px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 1. Sello Mecánico de Boleto (Action Pills, Tabs, Reset, Pay Options, Mini Buttons) */
+.action-pill,
+.tab-arc-btn,
+.btn-all-reset,
+.pay-option,
+.mobile-drawer-close {
+  position: relative;
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.action-pill:hover:not(:disabled),
+.tab-arc-btn:hover:not(:disabled),
+.btn-all-reset:hover:not(:disabled),
+.pay-option:hover:not(:disabled),
+.mobile-drawer-close:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.action-pill:active:not(:disabled),
+.tab-arc-btn:active:not(:disabled),
+.btn-all-reset:active:not(:disabled),
+.pay-option:active:not(:disabled),
+.mobile-drawer-close:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn-mini {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-mini:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 rgba(209, 10, 34, 0.45);
+}
+
+.btn-mini:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* 2. Botón Principal "Emitir Orden & UTP Pay" con Barrido de Luz y Flecha con Impulso */
+.btn-emitir {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease;
+}
+
+.btn-emitir::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 253, 249, 0.28),
+    transparent
+  );
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-emitir:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.btn-emitir:hover:not(:disabled)::after {
+  left: 145%;
+}
+
+.btn-emitir svg {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-emitir:hover:not(:disabled) svg {
+  transform: translateX(5px) scale(1.08);
+}
+
+.btn-emitir:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* 3. Botón "+ Al Ticket" en los Platos con Giro de 90° del Ícono + y Rebote */
+.btn-add-dome {
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.btn-add-dome svg {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-add-dome:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-add-dome:hover:not(:disabled) svg {
+  transform: rotate(90deg) scale(1.15);
+}
+
+.btn-add-dome:active:not(:disabled) {
+  transform: translate(1px, 1px) scale(0.95);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+/* 4. Estrella de Favoritos (★), Calificación y Contador (+ / -) del Ticket */
+.fav-orb {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease,
+    background-color 0.15s ease;
+}
+
+.fav-orb:hover {
+  transform: scale(1.18) rotate(-10deg);
+  box-shadow: 2px 2px 0 #141413;
+}
+
+.fav-orb.active {
+  animation: starPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.star-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease;
+}
+
+.star-btn:hover {
+  transform: translateY(-2px) scale(1.1);
+}
+
+.star-btn.active {
+  animation: starPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.qty-btn {
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.qty-btn:hover {
+  transform: scale(1.16);
+}
+
+.qty-btn:active {
+  transform: scale(0.86);
+}
+
+/* 5. Navegación tipo Talonario Perforado y Chips de Cremas / Adicionales */
+.nav-ticket-btn {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.nav-ticket-btn:hover {
+  transform: translateX(6px);
+}
+
+.nav-ticket-btn .nav-count {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-ticket-btn:hover .nav-count,
+.nav-ticket-btn.active .nav-count {
+  transform: scale(1.12);
+}
+
+.chip-mini {
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.16s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.chip-mini:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.chip-mini.active {
+  animation: chipBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bottom-nav-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.bottom-nav-btn:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==================== COMPONENTES AUXILIARES DE NAVEGACIÓN MÓVIL / TABLET ==================== */
+.bottom-nav {
+  display: none;
+}
+
+.mobile-drawer-close {
+  display: none;
+}
+
+.ticket-backdrop-mobile {
+  display: none;
+}
+
+/* ==================== DISEÑO RESPONSIVE (TABLET <= 1200px Y CELULAR <= 900px / <= 600px) ==================== */
+@media (max-width: 1200px) {
+  .app-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .center-stage {
+    padding: 22px 22px 92px;
+  }
+
+  .dome-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px 18px;
+  }
+
+  .admin-kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ticket-backdrop-mobile {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 20, 19, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 1500;
+  }
+
+  .ticket-dock {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(390px, 92vw);
+    height: 100vh;
+    z-index: 1600;
+    transform: translateX(105%);
+    transition: transform 0.25s ease;
+    box-shadow: -12px 0 32px rgba(20, 20, 19, 0.25);
+  }
+
+  .ticket-dock.abierto {
+    transform: translateX(0);
+  }
+
+  .mobile-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    border: 1.5px solid var(--ink);
+    background: var(--bg-warm);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #141413;
+    color: #fff;
+    border-top: 2px solid var(--utp-red);
+    z-index: 1550;
+    padding: 6px 8px;
+    box-shadow: 0 -8px 24px rgba(20, 20, 19, 0.22);
+  }
+
+  .bottom-nav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    color: #D5CFC2;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 6px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+
+  .bottom-nav-btn.active {
+    background: var(--utp-red);
+    color: #fff;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .center-stage {
+    padding: 16px 14px 96px;
+  }
+
+  .arch-hero {
+    grid-template-columns: 1fr;
+    padding: 20px 18px;
+    border-radius: 26px 26px 0 26px;
+  }
+
+  .hero-circle-stat {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto;
+  }
+
+  .filter-toolbar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    border-radius: 20px;
+    margin-bottom: 38px;
+  }
+
+  .comandas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stepper-track {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .prod-crud-row {
+    flex-wrap: wrap;
+  }
+
+  .prod-crud-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .ticket-dock {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 90vh;
+    border-left: none;
+    border-top: 2px solid var(--ink);
+    border-radius: 26px 26px 0 0;
+    padding: 10px 10px 72px;
+    transform: translateY(105%);
+  }
+
+  .ticket-dock.abierto {
+    transform: translateY(0);
+  }
+
+  .paper-receipt {
+    display: block;
+    overflow-y: auto;
+    padding: 14px 14px 18px;
+  }
+
+  .receipt-items {
+    overflow-y: visible;
+    min-height: 0;
+    padding: 8px 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .dome-grid {
+    grid-template-columns: 1fr;
+    gap: 46px 14px;
+  }
+
+  .admin-kpi-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .scanner-bar {
+    border-radius: 20px;
+    padding: 12px;
+  }
+
+  .scanner-input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .modal-overlay {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .modal-dome {
+    max-width: 100%;
+    max-height: 94vh;
+    border-radius: 32px 32px 0 0;
+    padding: 22px 16px;
+  }
+
+  .toast {
+    top: 14px;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: calc(100vw - 24px);
+    max-width: 420px;
+    height: fit-content;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    flex-wrap: wrap;
+  }
+}
+
 

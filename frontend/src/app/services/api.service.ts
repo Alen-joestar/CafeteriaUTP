@@ -3,9 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   ArqueoCajaResponse,
+  ExtraCatalogo,
+  HistorialPaginadoResponse,
+  KardexProductoResponse,
   LoginResponse,
   Pedido,
+  PreferenciaUsuarioResponse,
   Producto,
+  ResumenClienteResponse,
   SolicitudPedidoDTO,
   Usuario
 } from '../models/cafeteria.models';
@@ -36,7 +41,20 @@ export class ApiService {
     });
   }
 
-  // Productos
+  // Preferencias por usuario en base de datos
+  obtenerMisPreferencias(): Observable<PreferenciaUsuarioResponse> {
+    return this.http.get<PreferenciaUsuarioResponse>(`${this.baseUrl}/preferencias/me`);
+  }
+
+  actualizarMisPreferencias(cambios: Partial<PreferenciaUsuarioResponse>): Observable<PreferenciaUsuarioResponse> {
+    return this.http.put<PreferenciaUsuarioResponse>(`${this.baseUrl}/preferencias/me`, cambios);
+  }
+
+  // Productos y Catálogo
+  listarExtrasCatalogo(): Observable<ExtraCatalogo[]> {
+    return this.http.get<ExtraCatalogo[]>(`${this.baseUrl}/catalogo/extras`);
+  }
+
   listarProductos(categoria?: string, disponible?: boolean): Observable<Producto[]> {
     let params = new HttpParams();
     if (categoria && categoria !== 'TODOS') {
@@ -62,6 +80,13 @@ export class ApiService {
 
   reabastecerStockCritico(): Observable<Producto[]> {
     return this.http.post<Producto[]>(`${this.baseUrl}/productos/reabastecer-criticos`, {});
+  }
+
+  obtenerKardexProducto(productoId: number, page = 0, size = 5): Observable<KardexProductoResponse> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<KardexProductoResponse>(`${this.baseUrl}/productos/${productoId}/kardex`, {
+      params
+    });
   }
 
   // Pedidos
@@ -96,12 +121,27 @@ export class ApiService {
     >(`${this.baseUrl}/pedidos/monitor-barra`);
   }
 
-  listarPedidos(estado?: string): Observable<Pedido[]> {
+  listarPedidos(estado?: string, vista?: string): Observable<Pedido[]> {
     let params = new HttpParams();
     if (estado && estado !== 'TODOS') {
       params = params.set('estado', estado);
     }
+    if (vista) {
+      params = params.set('vista', vista);
+    }
     return this.http.get<Pedido[]>(`${this.baseUrl}/pedidos`, { params });
+  }
+
+  listarHistorialPaginado(page = 0, size = 10, estado?: string): Observable<HistorialPaginadoResponse> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (estado && estado !== 'TODOS') {
+      params = params.set('estado', estado);
+    }
+    return this.http.get<HistorialPaginadoResponse>(`${this.baseUrl}/pedidos/historial`, { params });
+  }
+
+  obtenerResumenCliente(): Observable<ResumenClienteResponse> {
+    return this.http.get<ResumenClienteResponse>(`${this.baseUrl}/pedidos/resumen-cliente`);
   }
 
   crearPedido(dto: SolicitudPedidoDTO): Observable<Pedido> {

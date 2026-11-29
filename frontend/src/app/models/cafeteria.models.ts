@@ -66,6 +66,13 @@ export interface Pedido {
   items: DetallePedido[];
 }
 
+export interface ExtraCatalogo {
+  id: string;
+  grupo: 'SALADO' | 'BEBIDAS' | 'ENDULZATE';
+  nombre: string;
+  precio: number;
+}
+
 export interface SolicitudPedidoDTO {
   clienteId?: number;
   mensaje?: string;
@@ -74,6 +81,7 @@ export interface SolicitudPedidoDTO {
   estado?: string;
   horarioRecojo?: string;
   cremasYExtras?: string;
+  extrasIds?: string[];
   montoExtras?: number;
   descuentoCombo?: number;
   descuentoPuntos?: number;
@@ -83,6 +91,54 @@ export interface SolicitudPedidoDTO {
 export interface ItemCarrito {
   producto: Producto;
   cantidad: number;
+}
+
+export interface PreferenciaUsuarioResponse {
+  usuarioId: number;
+  favoritosIds: number[];
+  metodoPago: string;
+  cremaFavorita: string;
+  tema?: string;
+  onboardingVisto?: boolean;
+}
+
+export interface HistorialPaginadoResponse {
+  content: Pedido[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export interface ResumenClienteResponse {
+  puntosDisponibles: number;
+  entregados: number;
+  ahorroTotal: number;
+  platoMasPedido: { nombre: string; cantidad: number; productoId?: number } | null;
+}
+
+export interface KardexMovimiento {
+  codigo: string;
+  fecha: string;
+  estado: string;
+  cantidad: number;
+  cliente: string;
+}
+
+export interface KardexProductoResponse {
+  productoId: number;
+  nombre: string;
+  stockActual?: number | null;
+  enCurso: number;
+  entregadas: number;
+  recaudado: number;
+  devueltasCanceladas: number;
+  totalMovimientos: number;
+  page: number;
+  size: number;
+  hasMore: boolean;
+  movimientos: KardexMovimiento[];
 }
 
 export interface ArqueoCajaResponse {
