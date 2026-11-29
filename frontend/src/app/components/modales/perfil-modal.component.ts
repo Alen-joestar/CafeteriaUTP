@@ -124,7 +124,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                       type="button"
                       class="action-pill"
                       style="padding: 2px 7px; font-size: 0.65rem;"
-                      [class.active-filter]="store.metodoPago === mp"
+                      [class.active-filter]="store.metodoPagoPreferidoPerfil() === mp"
                       (click)="store.guardarPreferenciaPagoPerfil(mp)"
                     >
                       {{ mp }}

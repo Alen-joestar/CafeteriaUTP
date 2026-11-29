@@ -109,7 +109,8 @@ export class CafeteriaStore {
   // Carrito de Compras + Cremas, Extras Dinámicos por Categoría y Horario Personalizable
   carrito = signal<ItemCarrito[]>([]);
   mostrarCarrito = signal(false);
-  metodoPago = 'YAPE';
+  metodoPago = signal<string>('YAPE');
+  metodoPagoPreferidoPerfil = signal<string>('YAPE');
   referenciaPago = '';
   mensajePedido = '';
   modoHorarioRecojo = signal<'INMEDIATO' | 'PROGRAMADO'>('INMEDIATO');
@@ -819,16 +820,19 @@ export class CafeteriaStore {
 
   private aplicarPreferenciasEnEstado(pref: PreferenciaUsuarioResponse): void {
     this.favoritosIds.set(pref.favoritosIds || []);
-    if (pref.metodoPago && ['YAPE', 'PLIN', 'TARJETA'].includes(pref.metodoPago)) {
-      this.metodoPago = pref.metodoPago;
-    } else {
-      this.metodoPago = 'YAPE';
-    }
+    const metodoPref =
+      pref.metodoPago && ['YAPE', 'PLIN', 'TARJETA'].includes(pref.metodoPago)
+        ? pref.metodoPago
+        : 'YAPE';
+    this.metodoPagoPreferidoPerfil.set(metodoPref);
+    this.metodoPago.set(metodoPref);
+
+    const cremaAnterior = this.cremaPreferidaPerfil();
     const crema = pref.cremaFavorita || '';
     this.cremaPreferidaPerfil.set(crema);
-    if (crema && !this.cremasSeleccionadas().includes(crema)) {
-      this.cremasSeleccionadas.set([...this.cremasSeleccionadas(), crema]);
-    }
+    const otrasCremas = this.cremasSeleccionadas().filter((c) => c !== cremaAnterior && c !== crema);
+    this.cremasSeleccionadas.set(crema ? [crema, ...otrasCremas] : otrasCremas);
+
     if (pref.tema === 'dark' || pref.tema === 'light') {
       this.aplicarTemaDom(pref.tema);
     }
@@ -865,21 +869,28 @@ export class CafeteriaStore {
 
   guardarPreferenciaPagoPerfil(metodo: string): void {
     if (!['YAPE', 'PLIN', 'TARJETA'].includes(metodo)) return;
-    this.metodoPago = metodo;
+    this.metodoPagoPreferidoPerfil.set(metodo);
+    this.metodoPago.set(metodo);
     if (this.estaAutenticado()) {
       this.api.actualizarMisPreferencias({ metodoPago: metodo }).subscribe({
-        next: () => this.mostrarMensaje('exito', `Método de pago preferido actualizado a ${metodo}`),
+        next: (res) => {
+          if (res?.metodoPago) {
+            this.metodoPagoPreferidoPerfil.set(res.metodoPago);
+            this.metodoPago.set(res.metodoPago);
+          }
+          this.mostrarMensaje('exito', `Método de pago preferido actualizado a ${metodo}`);
+        },
         error: () => this.mostrarMensaje('error', 'No se pudo guardar la preferencia de pago')
       });
     }
   }
 
   guardarPreferenciaCremaPerfil(crema: string): void {
-    const nueva = this.cremaPreferidaPerfil() === crema ? '' : crema;
+    const anterior = this.cremaPreferidaPerfil();
+    const nueva = anterior === crema ? '' : crema;
     this.cremaPreferidaPerfil.set(nueva);
-    if (nueva && !this.cremasSeleccionadas().includes(nueva)) {
-      this.cremasSeleccionadas.set([...this.cremasSeleccionadas(), nueva]);
-    }
+    const otrasCremas = this.cremasSeleccionadas().filter((c) => c !== anterior && c !== nueva);
+    this.cremasSeleccionadas.set(nueva ? [nueva, ...otrasCremas] : otrasCremas);
     if (this.estaAutenticado()) {
       this.api.actualizarMisPreferencias({ cremaFavorita: nueva }).subscribe({
         next: () =>
@@ -1093,7 +1104,7 @@ export class CafeteriaStore {
 
   obtenerQrPasarela(): { size: number; cells: boolean[] } {
     const texto = [
-      `UTP PAY - ORDEN DE PAGO ${this.metodoPago}`,
+      `UTP PAY - ORDEN DE PAGO ${this.metodoPago()}`,
       'COMERCIO: CAFETERIA UTP S.A.C.',
       'RUC: 20462509236',
       `IMPORTE: S/ ${this.totalMontoCarrito().toFixed(2)}`,
@@ -1263,7 +1274,8 @@ export class CafeteriaStore {
     this.historialHasMore.set(false);
     this.mostrarGuiaOnboarding.set(false);
     this.ultimoItemEliminado.set(null);
-    this.metodoPago = 'YAPE';
+    this.metodoPagoPreferidoPerfil.set('YAPE');
+    this.metodoPago.set('YAPE');
     this.estadosPreviosPedidos.clear();
     this.vaciarCarrito();
     if (this.categoriaSeleccionada() === 'FAVORITOS') {
@@ -1404,6 +1416,7 @@ export class CafeteriaStore {
       this.mostrarMensaje('error', 'Este producto está agotado');
       return;
     }
+    const eraVacio = this.carrito().length === 0;
     const actual = [...this.carrito()];
     const idx = actual.findIndex((i) => i.producto.id === producto.id);
     if (idx >= 0) {
@@ -1421,6 +1434,15 @@ export class CafeteriaStore {
       actual.push({ producto, cantidad: 1 });
     }
     this.carrito.set(actual);
+    const cremaPref = this.cremaPreferidaPerfil();
+    if (
+      cremaPref &&
+      this.cremasDisponibles().includes(cremaPref) &&
+      (eraVacio || !this.cremasSeleccionadas().includes(cremaPref))
+    ) {
+      const sinDuplicada = this.cremasSeleccionadas().filter((c) => c !== cremaPref);
+      this.cremasSeleccionadas.set([cremaPref, ...sinDuplicada]);
+    }
     this.mostrarMensaje('exito', `${producto.nombre} añadido al ticket`);
   }
 
@@ -1468,6 +1490,7 @@ export class CafeteriaStore {
     const cremaPref = this.cremaPreferidaPerfil();
     this.cremasSeleccionadas.set(cremaPref ? [cremaPref] : []);
     this.extrasSeleccionados.set([]);
+    this.metodoPago.set(this.metodoPagoPreferidoPerfil() || 'YAPE');
     this.modoHorarioRecojo.set('INMEDIATO');
     this.canjearPuntosUtp.set(false);
   }
@@ -1525,7 +1548,7 @@ export class CafeteriaStore {
 
   procesarPagoInstantaneoUtpPay(): void {
     const sufijo = Math.floor(100000 + Math.random() * 900000);
-    this.referenciaPago = `UTPPAY-${this.metodoPago}-${sufijo}`;
+    this.referenciaPago = `UTPPAY-${this.metodoPago()}-${sufijo}`;
     this.confirmarPedido();
   }
 
@@ -1561,7 +1584,7 @@ export class CafeteriaStore {
       .map((e) => e.id);
     const dto = {
       clienteId: this.sesion()?.usuarioId,
-      metodoPago: this.metodoPago,
+      metodoPago: this.metodoPago(),
       referenciaPago: this.referenciaPago.trim() || undefined,
       mensaje: this.mensajePedido.trim() || undefined,
       horarioRecojo: this.horarioRecojoFinal(),
@@ -1579,8 +1602,10 @@ export class CafeteriaStore {
         this.cargando.set(false);
         this.mostrarModalPasarela.set(false);
         this.carrito.set([]);
-        this.cremasSeleccionadas.set([]);
+        const cremaPref = this.cremaPreferidaPerfil();
+        this.cremasSeleccionadas.set(cremaPref ? [cremaPref] : []);
         this.extrasSeleccionados.set([]);
+        this.metodoPago.set(this.metodoPagoPreferidoPerfil() || 'YAPE');
         this.referenciaPago = '';
         this.mensajePedido = '';
         this.modoHorarioRecojo.set('INMEDIATO');

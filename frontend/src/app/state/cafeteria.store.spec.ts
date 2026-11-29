@@ -84,4 +84,20 @@ describe('CafeteriaStore', () => {
     store.cerrarModalActivoPorTeclaEscape();
     expect(store.mostrarCarrito()).toBe(false);
   });
+
+  it('reemplaza la crema favorita anterior en el ticket y sincroniza el método de pago preferido como signal', () => {
+    store.guardarPreferenciaCremaPerfil('Mayonesa');
+    expect(store.cremaPreferidaPerfil()).toBe('Mayonesa');
+    expect(store.cremasSeleccionadas()).toEqual(['Mayonesa']);
+
+    // Al cambiar a Ají de la casa en el perfil, debe quitar Mayonesa y dejar solo Ají de la casa
+    store.guardarPreferenciaCremaPerfil('Ají de la casa');
+    expect(store.cremaPreferidaPerfil()).toBe('Ají de la casa');
+    expect(store.cremasSeleccionadas()).toEqual(['Ají de la casa']);
+
+    // Al cambiar el pago preferido a PLIN, el ticket actualiza su signal metodoPago
+    store.guardarPreferenciaPagoPerfil('PLIN');
+    expect(store.metodoPagoPreferidoPerfil()).toBe('PLIN');
+    expect(store.metodoPago()).toBe('PLIN');
+  });
 });

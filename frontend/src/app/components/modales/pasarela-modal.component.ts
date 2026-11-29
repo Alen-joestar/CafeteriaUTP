@@ -13,7 +13,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
       <div class="modal-overlay" (click)="store.mostrarModalPasarela.set(false)">
         <div class="modal-dome" role="dialog" aria-modal="true" aria-label="Pasarela de pago UTP Pay" (click)="$event.stopPropagation()">
           <span class="arch-hero-tag" style="margin-bottom: 8px;">
-            PASARELA SEGURA · UTP PAY ({{ store.metodoPago }})
+            PASARELA SEGURA · UTP PAY ({{ store.metodoPago() }})
           </span>
           <h3 style="margin-bottom: 6px;">
             Total a Pagar: S/ {{ store.totalMontoCarrito() | number: '1.2-2' }}
@@ -25,12 +25,12 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             }
           </p>
 
-          @if (store.metodoPago === 'YAPE' || store.metodoPago === 'PLIN') {
+          @if (store.metodoPago() === 'YAPE' || store.metodoPago() === 'PLIN') {
             <div
               style="background: var(--bg-warm); border: 1.5px dashed var(--ink); padding: 16px; text-align: center; margin-bottom: 14px;"
             >
               <div class="font-mono" style="font-size: 0.74rem; font-weight: 700; margin-bottom: 8px;">
-                QR DINÁMICO {{ store.metodoPago }} · CAFETERÍA UTP S.A.C.
+                QR DINÁMICO {{ store.metodoPago() }} · CAFETERÍA UTP S.A.C.
               </div>
               @if (store.obtenerQrPasarela(); as qrPay) {
                 <div
@@ -52,7 +52,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   [disabled]="store.cargando()"
                   (click)="store.procesarPagoInstantaneoUtpPay()"
                 >
-                  <span>CONFIRMAR PAGO CON QR {{ store.metodoPago }}</span>
+                  <span>CONFIRMAR PAGO CON QR {{ store.metodoPago() }}</span>
                 </button>
               </div>
             </div>

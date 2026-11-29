@@ -290,8 +290,8 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               <button
                 type="button"
                 class="pay-option"
-                [class.active]="store.metodoPago === m"
-                (click)="store.metodoPago = m"
+                [class.active]="store.metodoPago() === m"
+                (click)="store.metodoPago.set(m)"
               >
                 {{ m }}
               </button>
