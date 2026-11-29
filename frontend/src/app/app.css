@@ -1451,6 +1451,268 @@
   border-color: var(--line);
 }
 
+/* ==================== ANIMACIONES PERSONALIZADAS: TACTILE TICKET & CAFÉ MOTION ==================== */
+@keyframes starPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.38) rotate(-14deg);
+  }
+  70% {
+    transform: scale(0.92) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes chipBounce {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1) translateY(-2px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 1. Sello Mecánico de Boleto (Action Pills, Tabs, Reset, Pay Options, Mini Buttons) */
+.action-pill,
+.tab-arc-btn,
+.btn-all-reset,
+.pay-option,
+.mobile-drawer-close {
+  position: relative;
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.action-pill:hover:not(:disabled),
+.tab-arc-btn:hover:not(:disabled),
+.btn-all-reset:hover:not(:disabled),
+.pay-option:hover:not(:disabled),
+.mobile-drawer-close:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.action-pill:active:not(:disabled),
+.tab-arc-btn:active:not(:disabled),
+.btn-all-reset:active:not(:disabled),
+.pay-option:active:not(:disabled),
+.mobile-drawer-close:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn-mini {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.btn-mini:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 rgba(209, 10, 34, 0.45);
+}
+
+.btn-mini:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* 2. Botón Principal "Emitir Orden & UTP Pay" con Barrido de Luz y Flecha con Impulso */
+.btn-emitir {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease;
+}
+
+.btn-emitir::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 253, 249, 0.28),
+    transparent
+  );
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-emitir:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.btn-emitir:hover:not(:disabled)::after {
+  left: 145%;
+}
+
+.btn-emitir svg {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-emitir:hover:not(:disabled) svg {
+  transform: translateX(5px) scale(1.08);
+}
+
+.btn-emitir:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* 3. Botón "+ Al Ticket" en los Platos con Giro de 90° del Ícono + y Rebote */
+.btn-add-dome {
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.btn-add-dome svg {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.btn-add-dome:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.btn-add-dome:hover:not(:disabled) svg {
+  transform: rotate(90deg) scale(1.15);
+}
+
+.btn-add-dome:active:not(:disabled) {
+  transform: translate(1px, 1px) scale(0.95);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+/* 4. Estrella de Favoritos (★), Calificación y Contador (+ / -) del Ticket */
+.fav-orb {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease,
+    background-color 0.15s ease;
+}
+
+.fav-orb:hover {
+  transform: scale(1.18) rotate(-10deg);
+  box-shadow: 2px 2px 0 #141413;
+}
+
+.fav-orb.active {
+  animation: starPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.star-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease;
+}
+
+.star-btn:hover {
+  transform: translateY(-2px) scale(1.1);
+}
+
+.star-btn.active {
+  animation: starPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.qty-btn {
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.qty-btn:hover {
+  transform: scale(1.16);
+}
+
+.qty-btn:active {
+  transform: scale(0.86);
+}
+
+/* 5. Navegación tipo Talonario Perforado y Chips de Cremas / Adicionales */
+.nav-ticket-btn {
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.nav-ticket-btn:hover {
+  transform: translateX(6px);
+}
+
+.nav-ticket-btn .nav-count {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-ticket-btn:hover .nav-count,
+.nav-ticket-btn.active .nav-count {
+  transform: scale(1.12);
+}
+
+.chip-mini {
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.16s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.chip-mini:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.chip-mini.active {
+  animation: chipBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bottom-nav-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.bottom-nav-btn:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ==================== COMPONENTES AUXILIARES DE NAVEGACIÓN MÓVIL / TABLET ==================== */
 .bottom-nav {
   display: none;
