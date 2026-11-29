@@ -74,7 +74,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   </span>
                   <span
                     class="ready-code"
-                    style="background: #FDE047; color: #141413; margin-left: 8px; font-size: 0.72rem;"
+                    style="background: var(--ticket-gold); color: #141413; margin-left: 8px; font-size: 0.72rem;"
                   >
                     PIN BARRA: {{ ped.pinEntrega || '2026' }}
                   </span>

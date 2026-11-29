@@ -33,7 +33,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
 
           <div
             class="font-mono"
-            style="background: var(--ink); color: #FDE047; padding: 10px 18px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.12em; margin-bottom: 14px;"
+            style="background: #141413; color: var(--ticket-gold); padding: 10px 18px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.12em; margin-bottom: 14px;"
           >
             PIN: {{ pedQr.pinEntrega || '2026' }}
           </div>

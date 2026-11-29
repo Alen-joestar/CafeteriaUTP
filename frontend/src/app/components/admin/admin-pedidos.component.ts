@@ -128,7 +128,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                     <strong class="font-mono" style="font-size: 1.02rem;">#{{ ped.codigo }}</strong>
                     <span
                       class="ready-code"
-                      style="background: #FDE047; color: #141413; font-size: 0.66rem; padding: 2px 8px;"
+                      style="background: var(--ticket-gold); color: #141413; font-size: 0.66rem; padding: 2px 8px;"
                     >
                       PIN: {{ ped.pinEntrega || '2026' }}
                     </span>

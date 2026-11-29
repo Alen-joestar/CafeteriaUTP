@@ -216,7 +216,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #FDE047;
+  background: var(--ticket-gold);
   color: #141413;
   display: grid;
   place-items: center;
@@ -407,7 +407,7 @@
   width: 108px;
   height: 108px;
   border-radius: 50%;
-  border: 2px dashed #FDE047;
+  border: 2px dashed var(--ticket-gold);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -420,7 +420,7 @@
 .hero-circle-stat strong {
   font-family: 'Space Mono', monospace;
   font-size: 1.25rem;
-  color: #FDE047;
+  color: var(--ticket-gold);
 }
 
 .hero-circle-stat span {
@@ -589,7 +589,7 @@
   top: 12px;
   right: 16px;
   background: #141413;
-  color: #FDE047;
+  color: var(--ticket-gold);
   font-family: 'Space Mono', monospace;
   font-size: 0.66rem;
   font-weight: 700;
@@ -627,7 +627,7 @@
 }
 
 .fav-orb.active {
-  background: #FDE047;
+  background: var(--ticket-gold);
   color: #141413;
   border-color: #141413;
 }
@@ -647,7 +647,7 @@
 
 .star-btn.active,
 .star-btn:hover {
-  background: #FDE047;
+  background: var(--ticket-gold);
   color: #141413;
 }
 
@@ -877,7 +877,7 @@
   margin-top: 4px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px dashed rgba(255, 255, 255, 0.35);
-  color: #FDE047;
+  color: var(--ticket-gold);
   font-family: 'Space Mono', monospace;
   font-size: 0.68rem;
   padding: 2px 8px;
@@ -1122,8 +1122,8 @@
 
 .pay-option.active {
   background: #141413;
-  border-color: #FDE047;
-  color: #FDE047;
+  border-color: var(--ticket-gold);
+  color: var(--ticket-gold);
 }
 
 .receipt-input {
@@ -1439,7 +1439,7 @@
 
 .toast-undo-btn {
   margin-left: 8px;
-  background: #FDE047;
+  background: var(--ticket-gold);
   color: #141413;
   border: none;
   border-radius: 99px;
@@ -1521,7 +1521,7 @@
 .action-pill.red:hover:not(:disabled),
 .tab-arc-btn.active:hover:not(:disabled),
 .btn-all-reset.active:hover:not(:disabled) {
-  box-shadow: 3px 3px 0 #FDE047;
+  box-shadow: 3px 3px 0 var(--ticket-gold);
 }
 
 .action-pill:active:not(:disabled),
@@ -1543,7 +1543,7 @@
 
 .btn-mini:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 3px 0 #FDE047;
+  box-shadow: 0 3px 0 var(--ticket-gold);
 }
 
 .btn-mini:active:not(:disabled) {
@@ -1581,7 +1581,7 @@
 
 .btn-emitir:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 #FDE047;
+  box-shadow: 4px 4px 0 var(--ticket-gold);
 }
 
 .btn-emitir:hover:not(:disabled)::after {
@@ -1598,7 +1598,7 @@
 
 .btn-emitir:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #FDE047;
+  box-shadow: 1px 1px 0 var(--ticket-gold);
 }
 
 /* 3. Botón "+ Al Ticket" en los Platos con Giro de 90° del Ícono + y Rebote */
@@ -1616,7 +1616,7 @@
 
 .btn-add-dome:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 #FDE047;
+  box-shadow: 3px 3px 0 var(--ticket-gold);
 }
 
 .btn-add-dome:hover:not(:disabled) svg {
@@ -1710,7 +1710,7 @@
 }
 
 .chip-mini.active:hover {
-  box-shadow: 2px 2px 0 #FDE047;
+  box-shadow: 2px 2px 0 var(--ticket-gold);
 }
 
 .chip-mini.active {

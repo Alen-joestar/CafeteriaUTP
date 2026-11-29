@@ -15,6 +15,7 @@
   --amber: #D97706;
   --amber-soft: #FEF3C7;
   --amber-ink: #92400E;
+  --ticket-gold: #E59E0B;
 }
 
 [data-theme="dark"] {
@@ -33,7 +34,8 @@
   --green-ink: #5EEAD4;
   --amber: #F59E0B;
   --amber-soft: #3B280A;
-  --amber-ink: #FDE047;
+  --amber-ink: #F59E0B;
+  --ticket-gold: #F59E0B;
 }
 
 button:focus-visible,
