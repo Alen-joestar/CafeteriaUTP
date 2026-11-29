@@ -491,6 +491,11 @@
   padding-right: 18px;
 }
 
+.select-category-wrap select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
 .select-chevron {
   position: absolute;
   right: 12px;
@@ -541,13 +546,17 @@
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-.dome-card:hover {
+.dome-card:hover,
+.dome-card:active,
+.dome-card:focus-within {
   transform: translateY(-7px);
   border-color: var(--ink);
   box-shadow: 0 20px 36px rgba(20, 20, 19, 0.12);
 }
 
-.dome-card:hover .floating-plate {
+.dome-card:hover .floating-plate,
+.dome-card:active .floating-plate,
+.dome-card:focus-within .floating-plate {
   transform: scale(1.05) rotate(3deg);
 }
 
@@ -1441,13 +1450,19 @@
   cursor: pointer;
 }
 
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 [data-theme="dark"] .field-group input,
 [data-theme="dark"] .field-group select,
+[data-theme="dark"] .field-group select option,
 [data-theme="dark"] .field-group textarea,
+[data-theme="dark"] .select-category-wrap select option,
 [data-theme="dark"] .receipt-input,
 [data-theme="dark"] .boleta-thermal {
-  background: var(--bg-warm);
-  color: var(--ink);
+  background-color: #22211F;
+  color: #F5F2EB;
   border-color: var(--line);
 }
 
@@ -1500,7 +1515,13 @@
 .pay-option:hover:not(:disabled),
 .mobile-drawer-close:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--utp-red);
+}
+
+.action-pill.red:hover:not(:disabled),
+.tab-arc-btn.active:hover:not(:disabled),
+.btn-all-reset.active:hover:not(:disabled) {
+  box-shadow: 3px 3px 0 #FDE047;
 }
 
 .action-pill:active:not(:disabled),
@@ -1509,7 +1530,7 @@
 .pay-option:active:not(:disabled),
 .mobile-drawer-close:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 transparent;
 }
 
 .btn-mini {
@@ -1522,7 +1543,7 @@
 
 .btn-mini:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 4px 0 rgba(209, 10, 34, 0.45);
+  box-shadow: 0 3px 0 #FDE047;
 }
 
 .btn-mini:active:not(:disabled) {
@@ -1560,7 +1581,7 @@
 
 .btn-emitir:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 #FDE047;
 }
 
 .btn-emitir:hover:not(:disabled)::after {
@@ -1577,7 +1598,7 @@
 
 .btn-emitir:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: 1px 1px 0 #FDE047;
 }
 
 /* 3. Botón "+ Al Ticket" en los Platos con Giro de 90° del Ícono + y Rebote */
@@ -1595,7 +1616,7 @@
 
 .btn-add-dome:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 #FDE047;
 }
 
 .btn-add-dome:hover:not(:disabled) svg {
@@ -1604,7 +1625,7 @@
 
 .btn-add-dome:active:not(:disabled) {
   transform: translate(1px, 1px) scale(0.95);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 transparent;
 }
 
 /* 4. Estrella de Favoritos (★), Calificación y Contador (+ / -) del Ticket */
@@ -1617,7 +1638,7 @@
 
 .fav-orb:hover {
   transform: scale(1.18) rotate(-10deg);
-  box-shadow: 2px 2px 0 #141413;
+  box-shadow: 2px 2px 0 var(--utp-red);
 }
 
 .fav-orb.active {
@@ -1685,7 +1706,11 @@
 
 .chip-mini:hover {
   transform: translateY(-1.5px);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--utp-red);
+}
+
+.chip-mini.active:hover {
+  box-shadow: 2px 2px 0 #FDE047;
 }
 
 .chip-mini.active {
@@ -1701,6 +1726,25 @@
 
 .bottom-nav-btn:active {
   transform: scale(0.92);
+}
+
+/* Tarjetas de boletos y comandas con respuesta táctil y hover */
+.ticket-order-card,
+.comanda-card {
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.ticket-order-card:hover,
+.ticket-order-card:active,
+.ticket-order-card:focus-within,
+.comanda-card:hover,
+.comanda-card:active,
+.comanda-card:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(20, 20, 19, 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {
