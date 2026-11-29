@@ -1515,13 +1515,15 @@
 .pay-option:hover:not(:disabled),
 .mobile-drawer-close:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--utp-red);
+  box-shadow: 3px 3px 0 var(--shadow-btn-ink);
 }
 
 .action-pill.red:hover:not(:disabled),
+.action-pill.green:hover:not(:disabled),
+.action-pill.amber:hover:not(:disabled),
 .tab-arc-btn.active:hover:not(:disabled),
 .btn-all-reset.active:hover:not(:disabled) {
-  box-shadow: 3px 3px 0 var(--ticket-gold);
+  box-shadow: 3px 3px 0 var(--shadow-btn-red);
 }
 
 .action-pill:active:not(:disabled),
@@ -1581,7 +1583,7 @@
 
 .btn-emitir:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ticket-gold);
+  box-shadow: 4px 4px 0 var(--shadow-btn-red);
 }
 
 .btn-emitir:hover:not(:disabled)::after {
@@ -1598,7 +1600,7 @@
 
 .btn-emitir:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--ticket-gold);
+  box-shadow: 1px 1px 0 var(--shadow-btn-red);
 }
 
 /* 3. Botón "+ Al Ticket" en los Platos con Giro de 90° del Ícono + y Rebote */
@@ -1616,7 +1618,7 @@
 
 .btn-add-dome:hover:not(:disabled) {
   transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--ticket-gold);
+  box-shadow: 3px 3px 0 var(--shadow-btn-red);
 }
 
 .btn-add-dome:hover:not(:disabled) svg {
@@ -1706,11 +1708,11 @@
 
 .chip-mini:hover {
   transform: translateY(-1.5px);
-  box-shadow: 2px 2px 0 var(--utp-red);
+  box-shadow: 2px 2px 0 var(--shadow-btn-ink);
 }
 
 .chip-mini.active:hover {
-  box-shadow: 2px 2px 0 var(--ticket-gold);
+  box-shadow: 2px 2px 0 var(--shadow-btn-red);
 }
 
 .chip-mini.active {

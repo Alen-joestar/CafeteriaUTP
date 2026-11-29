@@ -7,20 +7,22 @@
   --surface: #FFFDF9;
   --ink: #141413;
   --ink-soft: #262523;
-  --muted: #68645C;
+  --muted: #5C5850;
   --line: #D5CFC2;
-  --green: #0D9488;
+  --green: #0F766E;
   --green-soft: #CCFBF1;
   --green-ink: #0F766E;
-  --amber: #D97706;
+  --amber: #B45309;
   --amber-soft: #FEF3C7;
   --amber-ink: #92400E;
-  --ticket-gold: #E59E0B;
+  --ticket-gold: #F59E0B;
+  --shadow-btn-ink: #D10A22;
+  --shadow-btn-red: #141413;
 }
 
 [data-theme="dark"] {
-  --utp-red: #F42C45;
-  --utp-red-hover: #D10A22;
+  --utp-red: #D10A22;
+  --utp-red-hover: #B5081D;
   --utp-red-soft: #3D1219;
   --bg-warm: #161514;
   --bg-sand: #100F0E;
@@ -29,13 +31,15 @@
   --ink-soft: #E5E0D5;
   --muted: #B8B2A6;
   --line: #3D3A35;
-  --green: #14B8A6;
+  --green: #0F766E;
   --green-soft: #0F3733;
   --green-ink: #5EEAD4;
-  --amber: #F59E0B;
+  --amber: #B45309;
   --amber-soft: #3B280A;
   --amber-ink: #F59E0B;
   --ticket-gold: #F59E0B;
+  --shadow-btn-ink: #D10A22;
+  --shadow-btn-red: #F59E0B;
 }
 
 button:focus-visible,
