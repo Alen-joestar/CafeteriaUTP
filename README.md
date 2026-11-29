@@ -85,20 +85,30 @@ git clone https://github.com/Alen-joestar/CafeteriaUTP.git
 cd CafeteriaUTP
 ```
 
-### 2. Encender MySQL en XAMPP
-1. Abre el **XAMPP Control Panel**.
-2. Presiona **Start** en el módulo **MySQL** (puerto estándar: `3306`).
+### 2. Opción A — Ejecución con Docker Compose (1 comando)
+Si tienes **Docker Desktop** instalado, puedes levantar simultáneamente **MySQL 8.4**, el **Backend Spring Boot** (`:8080`) y el **Frontend Angular + Nginx** (`:4200`) desde la raíz del proyecto:
+
+```bash
+docker compose up --build
+```
+
+---
+
+### 3. Opción B — Ejecución Local con XAMPP (Desarrollo)
+1. Abre el **XAMPP Control Panel** y presiona **Start** en el módulo **MySQL** (puerto estándar: `3306`).
 > **Importante:** No necesitas crear tablas ni insertar datos a mano. La aplicación se encarga de crear la base `cafeteria_db`, todas las tablas y sembrar los productos y usuarios iniciales de manera 100% automática al arrancar.
 
-### 3. Iniciar el Backend (Terminal 1)
-En la carpeta raíz del proyecto (`CafeteriaUTP`):
+#### Iniciar el Backend (Terminal 1)
+En la carpeta `backend/` del proyecto:
 
 *   **En Windows (PowerShell / CMD):**
     ```powershell
+    cd backend
     .\mvnw.cmd spring-boot:run
     ```
 *   **En Linux / macOS:**
     ```bash
+    cd backend
     chmod +x mvnw
     ./mvnw spring-boot:run
     ```
@@ -109,7 +119,7 @@ El servidor estará listo cuando veas el mensaje:
 *   **URL de la API:** `http://localhost:8080`
 *   **Documentación Swagger UI:** `http://localhost:8080/swagger-ui.html`
 
-### 4. Iniciar el Frontend (Terminal 2)
+#### Iniciar el Frontend (Terminal 2)
 Abre una **segunda terminal**, navega a la carpeta `frontend`, instala dependencias e inicia el servidor de Angular:
 
 ```bash
@@ -161,16 +171,19 @@ Variables disponibles:
 
 ```text
 CafeteriaUTP/
-├── src/main/java/com/utp/cafeteria/
-│   ├── config/              # Seguridad (CORS, JWT), OpenAPI Swagger y BootstrapData (Semillas)
-│   ├── controller/          # Endpoints REST (Auth, Productos, Pedidos, Usuarios)
-│   ├── model/               # Entidades JPA (Usuario, Producto, Pedido, ItemPedido) y DTOs
-│   ├── repository/          # Repositorios Spring Data JPA
-│   ├── security/            # Servicios y filtros de autenticación JWT
-│   └── service/             # Lógica de negocio (validación y deducción de stock, recaudación)
-├── src/main/resources/
-│   └── application.properties # Configuración de conexión y puertos
-├── src/test/                # Suite de pruebas unitarias y de integración con H2
+├── backend/                 # Servidor Spring Boot 4 (Java 25)
+│   ├── src/main/java/com/utp/cafeteria/
+│   │   ├── config/          # Seguridad (CORS, JWT), OpenAPI Swagger y BootstrapData (Semillas)
+│   │   ├── controller/      # Endpoints REST (Auth, Productos, Catálogo, Eventos SSE, Pedidos, Preferencias, Usuarios)
+│   │   ├── model/           # Entidades JPA y DTOs
+│   │   ├── repository/      # Repositorios Spring Data JPA
+│   │   ├── security/        # Servicios y filtros de autenticación JWT
+│   │   └── service/         # Lógica de negocio (precios en servidor, SSE, stock, arqueo)
+│   ├── src/main/resources/
+│   │   └── application.properties
+│   ├── src/test/            # Suite de 37 pruebas unitarias y de integración con H2
+│   ├── Dockerfile           # Imagen multi-etapa (Maven -> Eclipse Temurin 25 JRE)
+│   └── pom.xml
 ├── frontend/                # Aplicación Web Angular 22 (Arquitectura Modular)
 │   ├── src/app/
 │   │   ├── components/      # 14 componentes modulares (Sidebar, Catálogo, Ticket, Pedidos, Admin, Modales)
@@ -181,9 +194,11 @@ CafeteriaUTP/
 │   │   ├── app.ts           # Componente Shell principal
 │   │   ├── app.html         # Layout principal + barra de navegación móvil inferior
 │   │   └── app.css          # Estilos UTP (Syne + Space Mono) + Diseño Responsive y Modo Oscuro
+│   ├── Dockerfile           # Imagen multi-etapa (Node 22 -> Nginx Alpine)
+│   ├── nginx.conf           # Configuración SPA + proxy inverso hacia backend:8080
 │   └── package.json
 ├── data/                    # Colecciones de prueba para Postman y REST Client
-├── pom.xml                  # Dependencias Maven y configuración del compilador Java 25
+├── docker-compose.yml       # Orquestación completa (MySQL 8.4 + Backend + Frontend)
 └── README.md
 ```
 
@@ -225,6 +240,7 @@ Una vez iniciado el backend, puedes probar y consultar todos los endpoints de ma
 Las pruebas unitarias y de integración utilizan una base de datos **H2 en memoria**, por lo que se pueden ejecutar incluso sin tener MySQL encendido:
 
 ```powershell
+cd backend
 .\mvnw.cmd test
 ```
 
