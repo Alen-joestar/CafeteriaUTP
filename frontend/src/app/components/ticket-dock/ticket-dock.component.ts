@@ -211,10 +211,14 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               @if (store.sugerenciaComboCarrito()) {
                 <div
                   class="font-mono"
+                  [class.combo-unlocked]="store.descuentoComboCarrito() > 0"
                   [style.background]="store.descuentoComboCarrito() > 0 ? 'var(--green-soft)' : 'var(--amber-soft)'"
                   [style.color]="store.descuentoComboCarrito() > 0 ? 'var(--green-ink)' : 'var(--amber-ink)'"
                   style="font-size: 0.68rem; font-weight: 700; padding: 6px 8px; margin-top: 6px; border: 1px dashed currentColor;"
                 >
+                  @if (store.descuentoComboCarrito() > 0) {
+                    <span>¡Buena elección! </span>
+                  }
                   {{ store.sugerenciaComboCarrito() }}
                 </div>
               }
@@ -241,8 +245,8 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             <span class="font-mono" style="font-size: 0.7rem; font-weight: 700;">HORARIO DE RECOJO:</span>
             <button
               type="button"
+              class="btn-link-clear"
               (click)="store.vaciarCarrito()"
-              style="border: none; background: none; color: var(--utp-red); font-family: 'Space Mono', monospace; font-size: 0.7rem; cursor: pointer;"
             >
               [Vaciar]
             </button>
@@ -354,7 +358,16 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             [disabled]="store.cargando()"
             (click)="store.abrirPasarelaOPedir()"
           >
-            <span>PAGAR CON UTP PAY & EMITIR</span>
+            @if (store.cargando()) {
+              <span>Preparando tu pase...</span>
+            } @else {
+              <span class="btn-swap-text">
+                <span class="swap-default">PAGAR CON UTP PAY</span>
+                <span class="swap-hover" aria-hidden="true">
+                  {{ store.primerNombreUsuario() ? '¡A disfrutar, ' + store.primerNombreUsuario() + '!' : '¡Vamos por tu pedido!' }}
+                </span>
+              </span>
+            }
             <svg class="icon-sm" viewBox="0 0 24 24">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />

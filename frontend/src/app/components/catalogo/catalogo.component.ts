@@ -48,11 +48,17 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             </svg>
             <span>ATENCIÓN UNIVERSITARIA SIN COLAS · UTP PAY & QR</span>
           </span>
-          <h2>Platos recién hechos, directo a tu ticket digital.</h2>
-          <p>
-            Selecciona tus platos, personaliza tus cremas, programa tu hora de recreo y recoge en
-            barra presentando tu código QR o PIN de seguridad.
-          </p>
+          @if (!store.esCafeteria()) {
+            <h2>{{ store.saludoHorario() }}</h2>
+            <p>
+              Platos recién hechos directo a tu ticket digital. Personaliza tus cremas y recoge en barra con QR o PIN.
+            </p>
+          } @else {
+            <h2>Carta del Día · Vista Operativa</h2>
+            <p>
+              Consulta los platos disponibles del turno y gestiona su estado en tiempo real.
+            </p>
+          }
         </div>
         <div class="hero-circle-stat" title="Calculado en vivo según la cola actual en cocina">
           <strong>~{{ store.tiempoEstimadoMinutos() }}m</strong>
@@ -205,20 +211,27 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <button
                   type="button"
                   class="btn-add-dome"
+                  [class.added-pulse]="store.ultimoProductoAgregadoId() === p.id"
                   [disabled]="!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)"
                   (click)="store.agregarAlCarrito(p)"
                 >
-                  <svg class="icon-sm" viewBox="0 0 24 24">
-                    <path d="M5 12h14" />
-                    <path d="M12 5v14" />
-                  </svg>
-                  <span>
-                    {{
-                      !p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)
-                        ? 'Sin Stock'
-                        : 'Al Ticket'
-                    }}
-                  </span>
+                  @if (store.ultimoProductoAgregadoId() === p.id) {
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>¡Agregado!</span>
+                  } @else if (!p.disponible || (p.stock !== null && p.stock !== undefined && p.stock <= 0)) {
+                    <span>Sin Stock</span>
+                  } @else {
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M5 12h14" />
+                      <path d="M12 5v14" />
+                    </svg>
+                    <span class="btn-swap-text">
+                      <span class="swap-default">Al Ticket</span>
+                      <span class="swap-hover" aria-hidden="true">¡Lo quiero!</span>
+                    </span>
+                  }
                 </button>
               }
             </div>

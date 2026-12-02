@@ -67,6 +67,30 @@ export class CafeteriaStore {
     return base.substring(0, 2).toUpperCase();
   });
 
+  primerNombreUsuario = computed(() => {
+    const s = this.sesion();
+    if (!s) return '';
+    const base = (s.nombreCompleto || '').trim();
+    if (!base) return s.codigo || '';
+    return base.split(/\s+/)[0];
+  });
+
+  saludoHorario = computed(() => {
+    const hora = new Date().getHours();
+    const nombre = this.primerNombreUsuario();
+    const sufijo = nombre ? `, ${nombre}` : '';
+    if (hora < 12) {
+      return `¡Buenos días${sufijo}! ¿Listo para recargar energías?`;
+    }
+    if (hora < 18) {
+      return `¡Buenas tardes${sufijo}! ¿Qué se te antoja hoy?`;
+    }
+    return `¡Buenas noches${sufijo}! Un buen antojo para cerrar la jornada.`;
+  });
+
+  ultimoProductoAgregadoId = signal<number | null>(null);
+  private agregadoFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
+
   // Modal Auth y Cambio de Contraseña Propia
   mostrarModalAuth = signal(false);
   mostrarAccesoRapido = signal(false);
@@ -1524,7 +1548,16 @@ export class CafeteriaStore {
       const sinDuplicada = this.cremasSeleccionadas().filter((c) => c !== cremaPref);
       this.cremasSeleccionadas.set([cremaPref, ...sinDuplicada]);
     }
-    this.mostrarMensaje('exito', `${producto.nombre} añadido al ticket`);
+    if (producto.id != null) {
+      this.ultimoProductoAgregadoId.set(producto.id);
+      if (this.agregadoFeedbackTimer) {
+        clearTimeout(this.agregadoFeedbackTimer);
+      }
+      this.agregadoFeedbackTimer = setTimeout(() => {
+        this.ultimoProductoAgregadoId.set(null);
+      }, 950);
+    }
+    this.mostrarMensaje('exito', `¡Excelente elección! ${producto.nombre} añadido a tu ticket`);
   }
 
   cambiarCantidadCarrito(productoId: number | undefined, delta: number): void {
@@ -1701,9 +1734,12 @@ export class CafeteriaStore {
         this.canjearPuntosUtp.set(false);
         this.solicitarPermisoNotificacionNavegador();
         this.reproducirCampanaSonora('nuevo');
+        const nombreSaludo = this.primerNombreUsuario();
         this.mostrarMensaje(
           'exito',
-          `Orden ${pedidoCreado.codigo} emitida (PIN recojo: ${pedidoCreado.pinEntrega || '----'})`
+          nombreSaludo
+            ? `¡Genial, ${nombreSaludo}! Tu orden #${pedidoCreado.codigo} ya está en marcha (PIN: ${pedidoCreado.pinEntrega || '----'})`
+            : `¡Tu orden #${pedidoCreado.codigo} ya está en marcha! (PIN: ${pedidoCreado.pinEntrega || '----'})`
         );
         this.cargarProductos();
         this.subVistaMisPedidos.set('EN_CURSO');
@@ -1821,7 +1857,7 @@ export class CafeteriaStore {
               this.reproducirCampanaSonora('listo');
               this.mostrarMensaje(
                 'exito',
-                `¡CAMPANA EN BARRA! El boleto #${p.codigo} ya está LISTO PARA RECOGER`
+                `¡Tu pedido #${p.codigo} ya salió calentito! Pasa por barra con tu PIN ${p.pinEntrega || '----'}`
               );
               this.emitirNotificacionNavegador(
                 `¡Tu pedido #${p.codigo} está LISTO!`,
