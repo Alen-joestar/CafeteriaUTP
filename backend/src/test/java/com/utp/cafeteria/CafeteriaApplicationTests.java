@@ -633,6 +633,97 @@ class CafeteriaApplicationTests {
                 .andExpect(jsonPath("$.totalElements").isNumber());
     }
 
+    @Test
+    void segregacionDeFuncionesEntreEstudianteRecepcionistaCocinaYAdmin() throws Exception {
+        Usuario estudiante = crearEstudiante();
+        String studentToken = iniciarSesion(estudiante.getCodigo(), STUDENT_PASSWORD);
+        String recepToken = iniciarSesion("RECEP01", ADMIN_PASSWORD);
+        String cocinaToken = iniciarSesion("COCINA01", ADMIN_PASSWORD);
+
+        Producto plato = productos.saveAndFlush(new Producto(null, "Chicharrón SoD", "Con camote",
+                8.0, "SANDWICH", true, null, 10));
+
+        // 1. Estudiante crea pedido con pago manual (PENDIENTE)
+        MvcResult creado = mockMvc.perform(conToken(post("/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"metodoPago\":\"YAPE\",\"referenciaPago\":\"OP-SOD-8812\",\"items\":[{\"productoId\":" + plato.getId() + ",\"cantidad\":1}]}"),
+                studentToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estadoPago").value("PENDIENTE"))
+                .andReturn();
+        long pedidoId = idDe(creado);
+        String pin = JsonPath.read(creado.getResponse().getContentAsString(), "$.pinEntrega");
+
+        // 2. COCINA no puede aprobar pagos, ni validar PIN, ni ver recaudación/auditoría, ni editar precios
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estadoPago\":\"PAGADO\"}"), cocinaToken))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(conToken(post("/api/pedidos/validar-entrega")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"codigoOPin\":\"" + pin + "\"}"), cocinaToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(get("/api/pedidos/recaudacion"), cocinaToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(get("/api/itil/auditoria"), cocinaToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(put("/api/productos/{id}", plato.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Hack\",\"precio\":1.0,\"categoria\":\"SANDWICH\",\"disponible\":true}"), cocinaToken))
+                .andExpect(status().isForbidden());
+
+        // 3. COCINA SÍ puede marcar plato como agotado y volver a habilitarlo
+        mockMvc.perform(conToken(patch("/api/productos/{id}/disponibilidad", plato.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"disponible\":false}"), cocinaToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.disponible").value(false))
+                .andExpect(jsonPath("$.stock").value(0));
+        mockMvc.perform(conToken(patch("/api/productos/{id}/disponibilidad", plato.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"disponible\":true}"), cocinaToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.disponible").value(true));
+
+        // 4. RECEPCIONISTA aprueba el pago, pero NO puede pasar a cocina ni pausar cocina ni ver auditoría
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estadoPago\":\"PAGADO\"}"), recepToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoPago").value("PAGADO"));
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"EN_PREPARACION\"}"), recepToken))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(conToken(patch("/api/pedidos/estado-cocina")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cocinaAbierta\":false}"), recepToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(get("/api/itil/auditoria"), recepToken))
+                .andExpect(status().isForbidden());
+
+        // 5. COCINA pasa el pedido pagado a EN_PREPARACION y luego a LISTO
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"EN_PREPARACION\"}"), cocinaToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("EN_PREPARACION"));
+        mockMvc.perform(conToken(patch("/api/pedidos/{id}/estado", pedidoId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"LISTO\"}"), cocinaToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("LISTO"));
+
+        // 6. RECEPCIONISTA valida entrega por PIN -> ENTREGADO y consulta recaudación del día
+        mockMvc.perform(conToken(post("/api/pedidos/validar-entrega")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"codigoOPin\":\"" + pin + "\"}"), recepToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ENTREGADO"));
+        mockMvc.perform(conToken(get("/api/pedidos/recaudacion"), recepToken))
+                .andExpect(status().isOk());
+    }
+
     private String pedido(Long clienteId, Long productoId, int cantidad) {
         return """
                 {"clienteId":%d,"metodoPago":"PLIN",

@@ -127,6 +127,26 @@ public class ProductoService {
         return repository.findAll();
     }
 
+    public Producto cambiarDisponibilidad(Long id, boolean disponible) {
+        Producto existente = buscarPorId(id);
+        if (existente == null) {
+            return null;
+        }
+        existente.setDisponible(disponible);
+        if (!disponible && existente.getStock() != null) {
+            existente.setStock(0);
+        } else if (disponible && existente.getStock() != null && existente.getStock() <= 0) {
+            existente.setStock(10);
+        }
+        Producto guardado = repository.save(existente);
+        auditar(guardado.getId(), "CAMBIAR_DISPONIBILIDAD",
+                "Producto '" + guardado.getNombre() + "' marcado como "
+                        + (disponible ? "DISPONIBLE" : "AGOTADO")
+                        + " (stock: " + guardado.getStock() + ")");
+        notificarCambioProductos();
+        return guardado;
+    }
+
     private void validar(Producto producto) {
         if (producto.getNombre() == null || producto.getNombre().isBlank()) throw new IllegalArgumentException("El nombre es obligatorio");
         if (producto.getCategoria() == null || producto.getCategoria().isBlank()) throw new IllegalArgumentException("La categoría es obligatoria");

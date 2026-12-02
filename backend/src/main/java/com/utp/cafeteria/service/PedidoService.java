@@ -398,10 +398,19 @@ public class PedidoService {
     }
 
     public Pedido actualizarEstado(Long id, ActualizarEstadoPedidoDTO dto, boolean esCafeteria, Long usuarioAutenticadoId) {
+        return actualizarEstado(id, dto, esCafeteria ? "CAFETERIA" : "ESTUDIANTE", usuarioAutenticadoId);
+    }
+
+    public Pedido actualizarEstado(Long id, ActualizarEstadoPedidoDTO dto, String rolRaw, Long usuarioAutenticadoId) {
         Pedido pedido = pedidos.buscarPorIdCompleto(id).orElse(null);
         if (pedido == null) return null;
 
-        if (!esCafeteria) {
+        String rol = (rolRaw == null || rolRaw.isBlank()) ? "ESTUDIANTE" : rolRaw.trim().toUpperCase(Locale.ROOT);
+        boolean esAdmin = "CAFETERIA".equals(rol);
+        boolean esCocina = "COCINA".equals(rol);
+        boolean esRecepcion = "RECEPCIONISTA".equals(rol);
+
+        if (!esAdmin && !esCocina && !esRecepcion) {
             if (!usuarioAutenticadoId.equals(pedido.getClienteId())) {
                 return null;
             }
@@ -427,6 +436,9 @@ public class PedidoService {
         }
 
         if (dto.estadoPago() != null && !dto.estadoPago().isBlank()) {
+            if (esCocina) {
+                throw new IllegalArgumentException("El rol COCINA no tiene permiso para aprobar o rechazar pagos");
+            }
             String nuevoEstadoPago = dto.estadoPago().trim().toUpperCase(Locale.ROOT);
             if (!ESTADOS_PAGO_VALIDOS.contains(nuevoEstadoPago)) {
                 throw new IllegalArgumentException("Estado de pago no soportado: PENDIENTE, PAGADO o RECHAZADO");
@@ -451,6 +463,14 @@ public class PedidoService {
 
         if (dto.estado() != null && !dto.estado().isBlank()) {
             String nuevoEstado = validarEstado(dto.estado());
+            if (esCocina && !List.of("EN_PREPARACION", "LISTO").contains(nuevoEstado)) {
+                throw new IllegalArgumentException(
+                        "El rol COCINA solo puede pasar comandas a EN_PREPARACION o LISTO");
+            }
+            if (esRecepcion && List.of("EN_PREPARACION", "LISTO").contains(nuevoEstado)) {
+                throw new IllegalArgumentException(
+                        "El rol RECEPCIONISTA no puede preparar comandas en cocina; solo validar pagos, entregar o cancelar");
+            }
             String estadoActual = pedido.getEstado() == null ? "NUEVO" : pedido.getEstado().toUpperCase(Locale.ROOT);
 
             if ("CANCELADO".equals(estadoActual) && !"CANCELADO".equals(nuevoEstado)) {

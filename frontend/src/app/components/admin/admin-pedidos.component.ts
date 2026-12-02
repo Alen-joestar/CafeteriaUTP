@@ -10,36 +10,38 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   encapsulation: ViewEncapsulation.None,
   template: `
     <div>
-      <div class="scanner-bar">
-        <div class="font-mono" style="font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-          <svg class="icon-sm" viewBox="0 0 24 24">
-            <rect width="5" height="5" x="3" y="3" rx="1" />
-            <rect width="5" height="5" x="16" y="3" rx="1" />
-            <rect width="5" height="5" x="3" y="16" rx="1" />
-            <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
-          </svg>
-          <span>ENTREGA RÁPIDA EN BARRA (ESCÁNER QR / PIN):</span>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-          <input
-            type="text"
-            class="scanner-input"
-            placeholder="Ingresa PIN (4 dígitos) o #CAF-XXXX..."
-            [(ngModel)]="store.inputPinBarra"
-            (keyup.enter)="store.validarEntregaPorPinEnBarra()"
-          />
-          <button
-            type="button"
-            class="action-pill green"
-            (click)="store.validarEntregaPorPinEnBarra()"
-          >
+      @if (store.puedeGestionarCaja()) {
+        <div class="scanner-bar">
+          <div class="font-mono" style="font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
             <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M20 6 9 17l-5-5" />
+              <rect width="5" height="5" x="3" y="3" rx="1" />
+              <rect width="5" height="5" x="16" y="3" rx="1" />
+              <rect width="5" height="5" x="3" y="16" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
             </svg>
-            <span>Validar y Entregar</span>
-          </button>
+            <span>ENTREGA RÁPIDA EN BARRA (ESCÁNER QR / PIN):</span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <input
+              type="text"
+              class="scanner-input"
+              placeholder="Ingresa PIN (4 dígitos) o #CAF-XXXX..."
+              [(ngModel)]="store.inputPinBarra"
+              (keyup.enter)="store.validarEntregaPorPinEnBarra()"
+            />
+            <button
+              type="button"
+              class="action-pill green"
+              (click)="store.validarEntregaPorPinEnBarra()"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span>Validar y Entregar</span>
+            </button>
+          </div>
         </div>
-      </div>
+      }
 
       <div
         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;"
@@ -244,23 +246,27 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                     <span>{{ ped.estadoPago === 'RECHAZADO' ? 'Pago Rechazado' : 'Orden Anulada' }}</span>
                   </span>
                 } @else if (ped.estadoPago !== 'PAGADO') {
-                  <div style="display: flex; gap: 6px;">
-                    <button
-                      type="button"
-                      class="action-pill green"
-                      (click)="store.actualizarEstadoPedido(ped, { estadoPago: 'PAGADO' })"
-                    >
-                      <span>Confirmar Pago</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="action-pill red"
-                      title="Rechazar N° de operación inválido y devolver stock"
-                      (click)="store.rechazarPagoPedidoAdmin(ped)"
-                    >
-                      <span>Rechazar Pago</span>
-                    </button>
-                  </div>
+                  @if (store.puedeGestionarCaja()) {
+                    <div style="display: flex; gap: 6px;">
+                      <button
+                        type="button"
+                        class="action-pill green"
+                        (click)="store.actualizarEstadoPedido(ped, { estadoPago: 'PAGADO' })"
+                      >
+                        <span>Confirmar Pago</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="action-pill red"
+                        title="Rechazar N° de operación inválido y devolver stock"
+                        (click)="store.rechazarPagoPedidoAdmin(ped)"
+                      >
+                        <span>Rechazar Pago</span>
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="action-pill amber" style="cursor: default;">Pendiente en Caja</span>
+                  }
                 } @else {
                   <span
                     class="action-pill"
@@ -276,59 +282,63 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               </div>
 
               <div class="comanda-actions-grid">
-                <button
-                  type="button"
-                  class="action-pill"
-                  [disabled]="ped.estado !== 'NUEVO' || ped.estadoPago !== 'PAGADO'"
-                  title="Requiere pago verificado para pasar a Cocina"
-                  (click)="store.actualizarEstadoPedido(ped, { estado: 'EN_PREPARACION' })"
-                >
-                  <svg class="icon-sm" viewBox="0 0 24 24">
-                    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-                  </svg>
-                  <span>Cocina</span>
-                </button>
+                @if (store.puedeGestionarCocina()) {
+                  <button
+                    type="button"
+                    class="action-pill"
+                    [disabled]="ped.estado !== 'NUEVO' || ped.estadoPago !== 'PAGADO'"
+                    title="Requiere pago verificado para pasar a Cocina"
+                    (click)="store.actualizarEstadoPedido(ped, { estado: 'EN_PREPARACION' })"
+                  >
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                    </svg>
+                    <span>Cocina</span>
+                  </button>
 
-                <button
-                  type="button"
-                  class="action-pill amber"
-                  [disabled]="ped.estado !== 'EN_PREPARACION'"
-                  title="Solo disponible cuando el pedido está en Cocina"
-                  (click)="store.actualizarEstadoPedido(ped, { estado: 'LISTO' })"
-                >
-                  <svg class="icon-sm" viewBox="0 0 24 24">
-                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                  </svg>
-                  <span>Listo</span>
-                </button>
+                  <button
+                    type="button"
+                    class="action-pill amber"
+                    [disabled]="ped.estado !== 'EN_PREPARACION'"
+                    title="Solo disponible cuando el pedido está en Cocina"
+                    (click)="store.actualizarEstadoPedido(ped, { estado: 'LISTO' })"
+                  >
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                    <span>Listo</span>
+                  </button>
+                }
 
-                <button
-                  type="button"
-                  class="action-pill green"
-                  [disabled]="ped.estado !== 'LISTO'"
-                  title="Solo se puede entregar cuando el pedido está LISTO en barra"
-                  (click)="store.actualizarEstadoPedido(ped, { estado: 'ENTREGADO', estadoPago: 'PAGADO' })"
-                >
-                  <svg class="icon-sm" viewBox="0 0 24 24">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                  <span>Entregar</span>
-                </button>
+                @if (store.puedeGestionarCaja()) {
+                  <button
+                    type="button"
+                    class="action-pill green"
+                    [disabled]="ped.estado !== 'LISTO'"
+                    title="Solo se puede entregar cuando el pedido está LISTO en barra"
+                    (click)="store.actualizarEstadoPedido(ped, { estado: 'ENTREGADO', estadoPago: 'PAGADO' })"
+                  >
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>Entregar</span>
+                  </button>
 
-                <button
-                  type="button"
-                  class="action-pill red"
-                  style="padding: 6px 10px;"
-                  title="Cancelar orden"
-                  [disabled]="ped.estado === 'ENTREGADO' || ped.estado === 'CANCELADO'"
-                  (click)="store.solicitarCancelacionPedido(ped)"
-                >
-                  <svg class="icon-sm" viewBox="0 0 24 24">
-                    <path d="M18 6 6 18" />
-                    <path d="m6 6 12 12" />
-                  </svg>
-                </button>
+                  <button
+                    type="button"
+                    class="action-pill red"
+                    style="padding: 6px 10px;"
+                    title="Cancelar orden"
+                    [disabled]="ped.estado === 'ENTREGADO' || ped.estado === 'CANCELADO'"
+                    (click)="store.solicitarCancelacionPedido(ped)"
+                  >
+                    <svg class="icon-sm" viewBox="0 0 24 24">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                }
               </div>
             </div>
           </article>

@@ -44,9 +44,16 @@ export class CafeteriaStore {
   vistaActiva = signal<'CATALOGO' | 'MIS_PEDIDOS' | 'ADMIN'>('CATALOGO');
   subVistaAdmin = signal<'PEDIDOS' | 'PRODUCTOS' | 'USUARIOS' | 'INCIDENCIAS' | 'SLM' | 'AUDITORIA'>('PEDIDOS');
 
-  // Sesión
+  // Sesión y Roles (Segregación de Funciones - SoD)
   sesion = signal<LoginResponse | null>(null);
-  esCafeteria = computed(() => this.sesion()?.rol === 'CAFETERIA');
+  esAdmin = computed(() => this.sesion()?.rol === 'CAFETERIA');
+  esCocina = computed(() => this.sesion()?.rol === 'COCINA');
+  esRecepcionista = computed(() => this.sesion()?.rol === 'RECEPCIONISTA');
+  esPersonalOperativo = computed(() => this.esAdmin() || this.esCocina() || this.esRecepcionista());
+  esCafeteria = computed(() => this.esPersonalOperativo());
+  puedeGestionarCaja = computed(() => this.esAdmin() || this.esRecepcionista());
+  puedeGestionarCocina = computed(() => this.esAdmin() || this.esCocina());
+  puedeAdministrarSistema = computed(() => this.esAdmin());
   estaAutenticado = computed(() => !!this.sesion()?.token);
 
   inicialesUsuario = computed(() => {
@@ -572,7 +579,7 @@ export class CafeteriaStore {
       this.cargarPreferenciasUsuario();
       this.cargarPedidos(true);
       this.cargarIncidenciasItil();
-      if (this.esCafeteria()) {
+      if (this.puedeGestionarCaja()) {
         this.consultarRecaudacion();
       }
     }
@@ -974,7 +981,7 @@ export class CafeteriaStore {
         const parsed: LoginResponse = JSON.parse(guardada);
         if (parsed?.token && this.esTokenVigente(parsed.token)) {
           this.sesion.set(parsed);
-          if (parsed.rol === 'CAFETERIA') {
+          if (parsed.rol === 'CAFETERIA' || parsed.rol === 'COCINA' || parsed.rol === 'RECEPCIONISTA') {
             this.vistaActiva.set('ADMIN');
           } else {
             this.vistaActiva.set('CATALOGO');
@@ -1219,6 +1226,16 @@ export class CafeteriaStore {
     this.loginPassword = 'CafeAdmin2026';
   }
 
+  autocompletarCocina(): void {
+    this.loginIdentificador = 'COCINA01';
+    this.loginPassword = 'CafeAdmin2026';
+  }
+
+  autocompletarRecepcionista(): void {
+    this.loginIdentificador = 'RECEP01';
+    this.loginPassword = 'CafeAdmin2026';
+  }
+
   actualizarCodigoRegistro(codigo: string): void {
     const sinEspacios = codigo.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase();
     this.regCodigo = sinEspacios;
@@ -1253,10 +1270,14 @@ export class CafeteriaStore {
     this.cargarPreferenciasUsuario();
     this.cargarProductos();
     this.cargarPedidos(false);
-    if (resp.rol === 'CAFETERIA') {
+    if (resp.rol === 'CAFETERIA' || resp.rol === 'COCINA' || resp.rol === 'RECEPCIONISTA') {
       this.vaciarCarrito();
       this.vistaActiva.set('ADMIN');
-      this.consultarRecaudacion();
+      this.subVistaAdmin.set('PEDIDOS');
+      if (resp.rol === 'CAFETERIA' || resp.rol === 'RECEPCIONISTA') {
+        this.consultarRecaudacion();
+        this.cargarIncidenciasItil();
+      }
     } else {
       this.categoriaSeleccionada.set('TODOS');
       this.busquedaProducto.set('');
@@ -1970,7 +1991,7 @@ export class CafeteriaStore {
   }
 
   consultarRecaudacion(): void {
-    if (!this.esCafeteria()) return;
+    if (!this.puedeGestionarCaja()) return;
     this.api.obtenerRecaudacion(this.fechaRecaudacion).subscribe({
       next: (res) => {
         this.totalRecaudadoDia.set(res.totalRecaudado || 0);
@@ -2203,13 +2224,29 @@ export class CafeteriaStore {
     });
   }
 
+  alternarDisponibilidadProducto(pr: Producto): void {
+    if (!pr.id || !this.puedeGestionarCocina()) return;
+    const nuevoEstado = !pr.disponible;
+    this.api.cambiarDisponibilidadProducto(pr.id, nuevoEstado).subscribe({
+      next: (actualizado) => {
+        this.cargarProductos();
+        this.mostrarMensaje(
+          'exito',
+          `'${actualizado.nombre}' marcado como ${actualizado.disponible ? 'DISPONIBLE' : 'AGOTADO'}`
+        );
+      },
+      error: (err) =>
+        this.mostrarMensaje('error', err?.error?.error || 'No se pudo cambiar la disponibilidad del plato')
+    });
+  }
+
   eliminarUsuarioAdmin(u: Usuario): void {
     this.solicitarEliminarUsuario(u);
   }
 
   // ================= ITIL 4: SLM, INCIDENTES P1-P4, KEDB Y AUDITORÍA =================
   cargarMetricasSlm(): void {
-    if (!this.esCafeteria()) return;
+    if (!this.puedeAdministrarSistema()) return;
     this.cargandoSlm.set(true);
     this.api.obtenerMetricasItil(this.fechaDesdeSlm, this.fechaHastaSlm).subscribe({
       next: (resp) => {
@@ -2237,7 +2274,7 @@ export class CafeteriaStore {
   }
 
   cargarProblemasKedb(): void {
-    if (!this.esCafeteria()) return;
+    if (!this.puedeGestionarCaja()) return;
     this.api.listarProblemasKedb().subscribe({
       next: (lista) => this.problemasKedb.set(lista || []),
       error: () => {}
@@ -2337,7 +2374,7 @@ export class CafeteriaStore {
   }
 
   cargarAuditoria(reiniciar = true): void {
-    if (!this.esCafeteria()) return;
+    if (!this.puedeAdministrarSistema()) return;
     const nextPage = reiniciar ? 0 : this.auditoriaPage() + 1;
     this.cargandoAuditoria.set(true);
     this.api.listarAuditoriaItil(nextPage, 20, this.auditoriaEntidadFiltro()).subscribe({

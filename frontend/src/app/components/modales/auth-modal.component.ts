@@ -83,6 +83,12 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                     <button type="button" class="action-pill" (click)="store.autocompletarEstudiante()">
                       Estudiante (U2303001)
                     </button>
+                    <button type="button" class="action-pill" (click)="store.autocompletarRecepcionista()">
+                      Recepción (RECEP01)
+                    </button>
+                    <button type="button" class="action-pill" (click)="store.autocompletarCocina()">
+                      Cocina (COCINA01)
+                    </button>
                     <button type="button" class="action-pill" (click)="store.autocompletarAdmin()">
                       Admin (CAFETERIA)
                     </button>

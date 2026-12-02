@@ -95,6 +95,18 @@ public class BootstrapData implements CommandLineRunner {
                     passwordEncoder.encode(adminPassword), "ESTUDIANTE");
             usuarios.save(estudiante);
         }
+
+        if (usuarios.findByCodigo("COCINA01").isEmpty()) {
+            Usuario cocina = new Usuario(null, "COCINA01", "cocina@cafeteria.local", "Personal de Cocina",
+                    passwordEncoder.encode(adminPassword), "COCINA");
+            usuarios.save(cocina);
+        }
+
+        if (usuarios.findByCodigo("RECEP01").isEmpty()) {
+            Usuario recepcion = new Usuario(null, "RECEP01", "recepcion@cafeteria.local", "Recepción y Caja",
+                    passwordEncoder.encode(adminPassword), "RECEPCIONISTA");
+            usuarios.save(recepcion);
+        }
     }
 
     private void inicializarProductos() {

@@ -305,7 +305,9 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               <label>Rol</label>
               <select name="usrRol" [(ngModel)]="store.formUsuario.rol">
                 <option value="ESTUDIANTE">ESTUDIANTE</option>
-                <option value="CAFETERIA">CAFETERIA</option>
+                <option value="RECEPCIONISTA">RECEPCIONISTA (Caja / Barra)</option>
+                <option value="COCINA">COCINA (KDS)</option>
+                <option value="CAFETERIA">CAFETERIA (Admin)</option>
               </select>
             </div>
 

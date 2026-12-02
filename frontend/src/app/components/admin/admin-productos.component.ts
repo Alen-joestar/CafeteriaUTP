@@ -10,19 +10,24 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
   template: `
     <div>
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-        <h3>Catálogo de Productos ({{ store.productos().length }})</h3>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="action-pill amber" (click)="store.reabastecerStockCriticoAdmin()">
-            <span>Reabastecer Stock Crítico (a 20 u.)</span>
-          </button>
-          <button type="button" class="btn-add-dome" (click)="store.abrirModalNuevoProducto()">
-            <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M5 12h14" />
-              <path d="M12 5v14" />
-            </svg>
-            <span>Nuevo Producto</span>
-          </button>
-        </div>
+        <h3>
+          {{ store.puedeAdministrarSistema() ? 'Catálogo de Productos' : 'Disponibilidad de Platos (Cocina)' }}
+          ({{ store.productos().length }})
+        </h3>
+        @if (store.puedeAdministrarSistema()) {
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="action-pill amber" (click)="store.reabastecerStockCriticoAdmin()">
+              <span>Reabastecer Stock Crítico (a 20 u.)</span>
+            </button>
+            <button type="button" class="btn-add-dome" (click)="store.abrirModalNuevoProducto()">
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              <span>Nuevo Producto</span>
+            </button>
+          </div>
+        }
       </div>
 
       <div class="ticket-order-card">
@@ -54,22 +59,35 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             </div>
             <div class="prod-crud-actions">
               <strong style="margin-right: 4px;">S/ {{ pr.precio | number: '1.2-2' }}</strong>
-              <button type="button" class="action-pill" (click)="store.abrirKardexProducto(pr)">
-                <span>Kardex</span>
-              </button>
-              <button type="button" class="action-pill" (click)="store.sumarStockRapido(pr, 5)">
-                <svg class="icon-sm" viewBox="0 0 24 24">
-                  <path d="M5 12h14" />
-                  <path d="M12 5v14" />
-                </svg>
-                <span>5 Stock</span>
-              </button>
-              <button type="button" class="action-pill" (click)="store.abrirModalEditarProducto(pr)">
-                Editar
-              </button>
-              <button type="button" class="action-pill red" (click)="store.eliminarProductoAdmin(pr)">
-                Eliminar
-              </button>
+              @if (store.puedeGestionarCocina()) {
+                <button
+                  type="button"
+                  class="action-pill"
+                  [class.red]="pr.disponible"
+                  [class.green]="!pr.disponible"
+                  (click)="store.alternarDisponibilidadProducto(pr)"
+                >
+                  <span>{{ pr.disponible ? 'Marcar Agotado' : 'Habilitar Plato' }}</span>
+                </button>
+              }
+              @if (store.puedeAdministrarSistema()) {
+                <button type="button" class="action-pill" (click)="store.abrirKardexProducto(pr)">
+                  <span>Kardex</span>
+                </button>
+                <button type="button" class="action-pill" (click)="store.sumarStockRapido(pr, 5)">
+                  <svg class="icon-sm" viewBox="0 0 24 24">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                  <span>5 Stock</span>
+                </button>
+                <button type="button" class="action-pill" (click)="store.abrirModalEditarProducto(pr)">
+                  Editar
+                </button>
+                <button type="button" class="action-pill red" (click)="store.eliminarProductoAdmin(pr)">
+                  Eliminar
+                </button>
+              }
             </div>
           </div>
         }

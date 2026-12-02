@@ -15,7 +15,7 @@ export interface Usuario {
   correo: string;
   nombreCompleto: string;
   password?: string;
-  rol: 'ESTUDIANTE' | 'CAFETERIA' | string;
+  rol: 'ESTUDIANTE' | 'RECEPCIONISTA' | 'COCINA' | 'CAFETERIA' | string;
 }
 
 export interface LoginResponse {
@@ -25,7 +25,7 @@ export interface LoginResponse {
   codigo: string;
   correo: string;
   nombreCompleto: string;
-  rol: 'ESTUDIANTE' | 'CAFETERIA' | string;
+  rol: 'ESTUDIANTE' | 'RECEPCIONISTA' | 'COCINA' | 'CAFETERIA' | string;
 }
 
 export interface DetallePedido {

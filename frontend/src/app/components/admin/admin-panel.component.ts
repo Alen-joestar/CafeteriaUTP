@@ -51,79 +51,95 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
             </svg>
             <span>Comandas Activas</span>
           </button>
-          <button
-            type="button"
-            class="tab-arc-btn"
-            [class.active]="store.subVistaAdmin() === 'PRODUCTOS'"
-            (click)="store.cambiarSubVistaAdmin('PRODUCTOS')"
-          >
-            <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M16.5 9.4 7.55 4.24" />
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-              <polyline points="3.29 7 12 12 20.71 7" />
-              <line x1="12" y1="22" x2="12" y2="12" />
-            </svg>
-            <span>CRUD Productos</span>
-          </button>
-          <button
-            type="button"
-            class="tab-arc-btn"
-            [class.active]="store.subVistaAdmin() === 'USUARIOS'"
-            (click)="store.cambiarSubVistaAdmin('USUARIOS')"
-          >
-            <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span>CRUD Usuarios</span>
-          </button>
-          <button
-            type="button"
-            class="tab-arc-btn"
-            [class.active]="store.subVistaAdmin() === 'INCIDENCIAS'"
-            (click)="store.cambiarSubVistaAdmin('INCIDENCIAS')"
-          >
-            <span>Incidencias ITIL ({{ store.incidenciasAbiertasCount() }})</span>
-          </button>
-          <button
-            type="button"
-            class="tab-arc-btn"
-            [class.active]="store.subVistaAdmin() === 'SLM'"
-            (click)="store.cambiarSubVistaAdmin('SLM')"
-          >
-            <span>KPIs ITIL / SLM</span>
-          </button>
-          <button
-            type="button"
-            class="tab-arc-btn"
-            [class.active]="store.subVistaAdmin() === 'AUDITORIA'"
-            (click)="store.cambiarSubVistaAdmin('AUDITORIA')"
-          >
-            <span>Auditoría</span>
-          </button>
+          @if (store.puedeGestionarCocina()) {
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [class.active]="store.subVistaAdmin() === 'PRODUCTOS'"
+              (click)="store.cambiarSubVistaAdmin('PRODUCTOS')"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M16.5 9.4 7.55 4.24" />
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.29 7 12 12 20.71 7" />
+                <line x1="12" y1="22" x2="12" y2="12" />
+              </svg>
+              <span>{{ store.puedeAdministrarSistema() ? 'CRUD Productos' : 'Platos / Agotados' }}</span>
+            </button>
+          }
+          @if (store.puedeAdministrarSistema()) {
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [class.active]="store.subVistaAdmin() === 'USUARIOS'"
+              (click)="store.cambiarSubVistaAdmin('USUARIOS')"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>CRUD Usuarios</span>
+            </button>
+          }
+          @if (store.puedeGestionarCaja()) {
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [class.active]="store.subVistaAdmin() === 'INCIDENCIAS'"
+              (click)="store.cambiarSubVistaAdmin('INCIDENCIAS')"
+            >
+              <span>Incidencias ITIL ({{ store.incidenciasAbiertasCount() }})</span>
+            </button>
+          }
+          @if (store.puedeAdministrarSistema()) {
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [class.active]="store.subVistaAdmin() === 'SLM'"
+              (click)="store.cambiarSubVistaAdmin('SLM')"
+            >
+              <span>KPIs ITIL / SLM</span>
+            </button>
+            <button
+              type="button"
+              class="tab-arc-btn"
+              [class.active]="store.subVistaAdmin() === 'AUDITORIA'"
+              (click)="store.cambiarSubVistaAdmin('AUDITORIA')"
+            >
+              <span>Auditoría</span>
+            </button>
+          }
         </div>
       </div>
 
       <!-- 4 KPIs en una sola fila simétrica de 4 columnas -->
       <div class="admin-kpi-row">
-        <div class="kpi-arch highlight">
-          <span class="kpi-label">
-            <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-            </svg>
-            <span>Recaudación</span>
-          </span>
-          <strong>S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
-          <input
-            type="date"
-            class="kpi-date-input"
-            [(ngModel)]="store.fechaRecaudacion"
-            (change)="store.consultarRecaudacion()"
-          />
-        </div>
+        @if (store.puedeGestionarCaja()) {
+          <div class="kpi-arch highlight">
+            <span class="kpi-label">
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+                <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+              </svg>
+              <span>Recaudación</span>
+            </span>
+            <strong>S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
+            <input
+              type="date"
+              class="kpi-date-input"
+              [(ngModel)]="store.fechaRecaudacion"
+              (change)="store.consultarRecaudacion()"
+            />
+          </div>
+        } @else {
+          <div class="kpi-arch highlight">
+            <span class="kpi-label">Estado Cocina</span>
+            <strong>{{ store.cocinaAbierta() ? 'ABIERTA' : 'EN PAUSA' }}</strong>
+            <span class="font-mono" style="font-size: 0.7rem; color: var(--muted);">Modo KDS · Solo Pagadas</span>
+          </div>
+        }
 
         <div class="kpi-arch">
           <span class="kpi-label">
@@ -160,53 +176,63 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
 
       <!-- Franja de Arqueo de Caja por Canal (Yape/Plin/Tarjeta), Top Platos y Exportación Excel CSV -->
       <div class="arqueo-strip">
-        <div class="font-mono" style="font-size: 0.75rem; display: flex; gap: 14px; flex-wrap: wrap;">
-          <span>
-            <strong>YAPE:</strong> S/ {{ store.arqueoDetalle()?.totalYape || 0 | number: '1.2-2' }}
-          </span>
-          <span>
-            <strong>PLIN:</strong> S/ {{ store.arqueoDetalle()?.totalPlin || 0 | number: '1.2-2' }}
-          </span>
-          <span>
-            <strong>TARJETA:</strong> S/ {{ store.arqueoDetalle()?.totalTarjeta || 0 | number: '1.2-2' }}
-          </span>
-          <span>
-            <strong>AUDITORÍA CANCELADAS:</strong> {{ store.resumenEstados().cancelados }}
-          </span>
-          <span>
-            <strong>SATISFACCIÓN TI (CSAT):</strong>
-            {{ store.arqueoDetalle()?.promedioCalificacion || '5.0' }} / 5 ★
-            ({{ store.arqueoDetalle()?.totalCalificaciones || 0 }} votos)
-          </span>
-          @if (store.arqueoDetalle()?.topPlatos?.length) {
-            <span style="color: var(--utp-red);">
-              <strong>TOP VENTAS:</strong>
-              @for (tp of store.arqueoDetalle()!.topPlatos!; track tp.nombre) {
-                {{ tp.nombre }} ({{ tp.cantidad }}u)
-              }
+        @if (store.puedeGestionarCaja()) {
+          <div class="font-mono" style="font-size: 0.75rem; display: flex; gap: 14px; flex-wrap: wrap;">
+            <span>
+              <strong>YAPE:</strong> S/ {{ store.arqueoDetalle()?.totalYape || 0 | number: '1.2-2' }}
             </span>
-          }
-        </div>
+            <span>
+              <strong>PLIN:</strong> S/ {{ store.arqueoDetalle()?.totalPlin || 0 | number: '1.2-2' }}
+            </span>
+            <span>
+              <strong>TARJETA:</strong> S/ {{ store.arqueoDetalle()?.totalTarjeta || 0 | number: '1.2-2' }}
+            </span>
+            <span>
+              <strong>AUDITORÍA CANCELADAS:</strong> {{ store.resumenEstados().cancelados }}
+            </span>
+            <span>
+              <strong>SATISFACCIÓN TI (CSAT):</strong>
+              {{ store.arqueoDetalle()?.promedioCalificacion || '5.0' }} / 5 ★
+              ({{ store.arqueoDetalle()?.totalCalificaciones || 0 }} votos)
+            </span>
+            @if (store.arqueoDetalle()?.topPlatos?.length) {
+              <span style="color: var(--utp-red);">
+                <strong>TOP VENTAS:</strong>
+                @for (tp of store.arqueoDetalle()!.topPlatos!; track tp.nombre) {
+                  {{ tp.nombre }} ({{ tp.cantidad }}u)
+                }
+              </span>
+            }
+          </div>
+        } @else {
+          <div class="font-mono" style="font-size: 0.75rem;">
+            <strong>TABLERO KDS COCINA:</strong> Solo se muestran comandas con pago verificado.
+          </div>
+        }
 
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button
-            type="button"
-            class="action-pill"
-            [class.green]="store.cocinaAbierta()"
-            [class.red]="!store.cocinaAbierta()"
-            (click)="store.alternarEstadoCocinaAdmin()"
-          >
-            <span>{{ store.cocinaAbierta() ? 'Cocina ABIERTA (Pausar)' : 'Cocina EN PAUSA (Reanudar)' }}</span>
-          </button>
+          @if (store.puedeGestionarCocina()) {
+            <button
+              type="button"
+              class="action-pill"
+              [class.green]="store.cocinaAbierta()"
+              [class.red]="!store.cocinaAbierta()"
+              (click)="store.alternarEstadoCocinaAdmin()"
+            >
+              <span>{{ store.cocinaAbierta() ? 'Cocina ABIERTA (Pausar)' : 'Cocina EN PAUSA (Reanudar)' }}</span>
+            </button>
+          }
 
-          <button type="button" class="action-pill green" (click)="store.exportarArqueoCsv()">
-            <svg class="icon-sm" viewBox="0 0 24 24">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span>Exportar Arqueo (.CSV / Excel)</span>
-          </button>
+          @if (store.puedeGestionarCaja()) {
+            <button type="button" class="action-pill green" (click)="store.exportarArqueoCsv()">
+              <svg class="icon-sm" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Exportar Arqueo (.CSV / Excel)</span>
+            </button>
+          }
         </div>
       </div>
 

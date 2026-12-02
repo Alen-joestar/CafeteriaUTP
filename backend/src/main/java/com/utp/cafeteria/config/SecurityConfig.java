@@ -81,13 +81,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/monitor-barra", "/api/pedidos/estado-cocina", "/api/pedidos/verificar-qr").permitAll()
 
                         .requestMatchers("/api/usuarios", "/api/usuarios/**").hasRole("CAFETERIA")
+                        .requestMatchers(HttpMethod.PATCH, "/api/productos/*/disponibilidad").hasAnyRole("CAFETERIA", "COCINA")
                         .requestMatchers(HttpMethod.POST, "/api/productos", "/api/productos/**").hasRole("CAFETERIA")
                         .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("CAFETERIA")
                         .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole("CAFETERIA")
-                        .requestMatchers(HttpMethod.GET, "/api/pedidos/recaudacion").hasRole("CAFETERIA")
-                        .requestMatchers(HttpMethod.POST, "/api/pedidos/validar-entrega").hasRole("CAFETERIA")
-                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/estado-cocina").hasRole("CAFETERIA")
-                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/incidencia/resolver").hasRole("CAFETERIA")
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/recaudacion").hasAnyRole("CAFETERIA", "RECEPCIONISTA")
+                        .requestMatchers(HttpMethod.POST, "/api/pedidos/validar-entrega").hasAnyRole("CAFETERIA", "RECEPCIONISTA")
+                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/estado-cocina").hasAnyRole("CAFETERIA", "COCINA")
+                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/incidencia/resolver").hasAnyRole("CAFETERIA", "RECEPCIONISTA")
                         .requestMatchers(HttpMethod.PUT, "/api/pedidos/**").hasRole("CAFETERIA")
                         .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**").hasRole("CAFETERIA")
 
@@ -97,11 +98,19 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/api/itil/incidencias").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/itil/incidencias").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/itil/incidencias/**").hasAnyRole("CAFETERIA", "RECEPCIONISTA")
+                        .requestMatchers(HttpMethod.GET, "/api/itil/problemas").hasAnyRole("CAFETERIA", "RECEPCIONISTA")
                         .requestMatchers("/api/itil/**").hasRole("CAFETERIA")
 
                         .anyRequest().denyAll())
 
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(ex -> ex.accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"error\":\"Acceso denegado: tu rol no cuenta con permisos para realizar esta acción.\"}");
+                }))
                 .headers(h -> h.frameOptions(frame -> frame.sameOrigin()));
 
         return http.build();

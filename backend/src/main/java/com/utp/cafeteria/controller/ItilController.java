@@ -55,7 +55,7 @@ public class ItilController {
             @RequestParam(required = false) String estado,
             @RequestParam(required = false) String prioridad,
             Authentication authentication) {
-        Long filtroReportante = esCafeteria(authentication) ? null : usuarioId(authentication);
+        Long filtroReportante = esSoporteItil(authentication) ? null : usuarioId(authentication);
         return incidenciaService.listar(filtroReportante, categoria, estado, prioridad);
     }
 
@@ -124,9 +124,10 @@ public class ItilController {
         return ResponseEntity.ok(auditoriaService.listarPaginado(entidad, page, size));
     }
 
-    private boolean esCafeteria(Authentication authentication) {
+    private boolean esSoporteItil(Authentication authentication) {
         return authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_CAFETERIA"));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_CAFETERIA")
+                        || a.getAuthority().equals("ROLE_RECEPCIONISTA"));
     }
 
     private Long usuarioId(Authentication authentication) {

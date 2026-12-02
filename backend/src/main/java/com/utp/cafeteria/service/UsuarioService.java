@@ -43,11 +43,13 @@ public class UsuarioService {
 
     public Usuario buscarPorId(Long id) { return usuarioRepository.findById(id).orElse(null); }
 
+    private static final List<String> ROLES_VALIDOS = List.of("ESTUDIANTE", "RECEPCIONISTA", "COCINA", "CAFETERIA");
+
     public Usuario registrar(Usuario usuario) {
         validarDatos(usuario);
         usuario.setId(null);
-        if (usuario.getRol() == null || !List.of("ESTUDIANTE", "CAFETERIA").contains(usuario.getRol().toUpperCase(Locale.ROOT)))
-            throw new IllegalArgumentException("El rol debe ser ESTUDIANTE o CAFETERIA");
+        if (usuario.getRol() == null || !ROLES_VALIDOS.contains(usuario.getRol().toUpperCase(Locale.ROOT)))
+            throw new IllegalArgumentException("El rol debe ser ESTUDIANTE, RECEPCIONISTA, COCINA o CAFETERIA");
         usuario.setRol(usuario.getRol().toUpperCase(Locale.ROOT));
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         Usuario guardado = usuarioRepository.save(usuario);
@@ -74,8 +76,8 @@ public class UsuarioService {
         existente.setCorreo(datos.getCorreo());
         existente.setNombreCompleto(datos.getNombreCompleto());
         if (datos.getRol() != null) {
-            if (!List.of("ESTUDIANTE", "CAFETERIA").contains(datos.getRol().toUpperCase(Locale.ROOT)))
-                throw new IllegalArgumentException("El rol debe ser ESTUDIANTE o CAFETERIA");
+            if (!ROLES_VALIDOS.contains(datos.getRol().toUpperCase(Locale.ROOT)))
+                throw new IllegalArgumentException("El rol debe ser ESTUDIANTE, RECEPCIONISTA, COCINA o CAFETERIA");
             existente.setRol(datos.getRol().toUpperCase(Locale.ROOT));
         }
         if (datos.getPassword() != null && !datos.getPassword().isBlank()) {

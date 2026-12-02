@@ -90,7 +90,15 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 <rect width="7" height="9" x="14" y="12" rx="1" />
                 <rect width="7" height="5" x="3" y="16" rx="1" />
               </svg>
-              <span>02 / CAJA & COCINA</span>
+              <span>
+                {{
+                  store.esCocina()
+                    ? '02 / PANEL COCINA'
+                    : store.esRecepcionista()
+                      ? '02 / CAJA & BARRA'
+                      : '02 / CAJA & COCINA'
+                }}
+              </span>
             </span>
             <span class="nav-count">{{ store.pedidosEnCurso().length }}</span>
           </button>

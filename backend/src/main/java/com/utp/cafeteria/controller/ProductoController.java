@@ -77,4 +77,15 @@ public class ProductoController {
     public ResponseEntity<List<Producto>> reabastecerCriticos() {
         return ResponseEntity.ok(service.reabastecerStockCritico());
     }
+
+    @PatchMapping("/{id:[0-9]+}/disponibilidad")
+    public ResponseEntity<Producto> cambiarDisponibilidad(@PathVariable Long id,
+            @RequestBody Map<String, Boolean> body) {
+        boolean disponible = Boolean.TRUE.equals(body.get("disponible"));
+        Producto actualizado = service.cambiarDisponibilidad(id, disponible);
+        if (actualizado == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(actualizado);
+    }
 }

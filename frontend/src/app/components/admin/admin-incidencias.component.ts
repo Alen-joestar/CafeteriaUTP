@@ -59,40 +59,42 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
         <article class="ticket-order-card" style="margin-bottom: 16px; border-left: 4px solid var(--utp-red);">
           <h4 style="margin-bottom: 8px;">Base de Errores Conocidos (KEDB · Problem Management)</h4>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 10px;">
-            <input
-              type="text"
-              class="receipt-input"
-              style="margin-bottom: 0;"
-              placeholder="Título del problema recurrente..."
-              [(ngModel)]="store.nuevoProblemaTitulo"
-            />
-            <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.nuevoProblemaTipo">
-              <option value="DEMORA_EN_BARRA">DEMORA_EN_BARRA</option>
-              <option value="PEDIDO_INCOMPLETO">PEDIDO_INCOMPLETO</option>
-              <option value="ERROR_DE_COBRO">ERROR_DE_COBRO</option>
-              <option value="CALIDAD_PRODUCTO">CALIDAD_PRODUCTO</option>
-              <option value="INCIDENCIA_SERVICIO">INCIDENCIA_SERVICIO</option>
-            </select>
-            <input
-              type="text"
-              class="receipt-input"
-              style="margin-bottom: 0;"
-              placeholder="Causa raíz identificada..."
-              [(ngModel)]="store.nuevoProblemaCausa"
-            />
-            <input
-              type="text"
-              class="receipt-input"
-              style="margin-bottom: 0;"
-              placeholder="Solución temporal (Workaround)..."
-              [(ngModel)]="store.nuevoProblemaWorkaround"
-            />
-          </div>
+          @if (store.puedeAdministrarSistema()) {
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 10px;">
+              <input
+                type="text"
+                class="receipt-input"
+                style="margin-bottom: 0;"
+                placeholder="Título del problema recurrente..."
+                [(ngModel)]="store.nuevoProblemaTitulo"
+              />
+              <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.nuevoProblemaTipo">
+                <option value="DEMORA_EN_BARRA">DEMORA_EN_BARRA</option>
+                <option value="PEDIDO_INCOMPLETO">PEDIDO_INCOMPLETO</option>
+                <option value="ERROR_DE_COBRO">ERROR_DE_COBRO</option>
+                <option value="CALIDAD_PRODUCTO">CALIDAD_PRODUCTO</option>
+                <option value="INCIDENCIA_SERVICIO">INCIDENCIA_SERVICIO</option>
+              </select>
+              <input
+                type="text"
+                class="receipt-input"
+                style="margin-bottom: 0;"
+                placeholder="Causa raíz identificada..."
+                [(ngModel)]="store.nuevoProblemaCausa"
+              />
+              <input
+                type="text"
+                class="receipt-input"
+                style="margin-bottom: 0;"
+                placeholder="Solución temporal (Workaround)..."
+                [(ngModel)]="store.nuevoProblemaWorkaround"
+              />
+            </div>
 
-          <button type="button" class="action-pill green" style="margin-bottom: 12px;" (click)="store.crearProblemaKedbAdmin()">
-            <span>Registrar Error Conocido (KEDB)</span>
-          </button>
+            <button type="button" class="action-pill green" style="margin-bottom: 12px;" (click)="store.crearProblemaKedbAdmin()">
+              <span>Registrar Error Conocido (KEDB)</span>
+            </button>
+          }
 
           <div style="display: flex; flex-direction: column; gap: 8px;">
             @for (prb of store.problemasKedb(); track prb.id) {

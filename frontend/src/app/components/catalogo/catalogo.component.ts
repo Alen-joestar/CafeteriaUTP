@@ -176,7 +176,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
 
             <div class="dome-footer">
               <span class="price-mono">S/ {{ p.precio | number: '1.2-2' }}</span>
-              @if (store.esCafeteria()) {
+              @if (store.puedeAdministrarSistema()) {
                 <button
                   type="button"
                   class="btn-add-dome"
@@ -184,6 +184,23 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 >
                   <span>Editar Plato</span>
                 </button>
+              } @else if (store.esCocina()) {
+                <button
+                  type="button"
+                  class="action-pill"
+                  [class.red]="p.disponible"
+                  [class.green]="!p.disponible"
+                  (click)="store.alternarDisponibilidadProducto(p)"
+                >
+                  <span>{{ p.disponible ? 'Marcar Agotado' : 'Habilitar' }}</span>
+                </button>
+              } @else if (store.esRecepcionista()) {
+                <span
+                  class="ready-code"
+                  [style.background]="p.disponible && (p.stock === null || p.stock === undefined || p.stock > 0) ? 'var(--green)' : 'var(--utp-red)'"
+                >
+                  {{ p.disponible && (p.stock === null || p.stock === undefined || p.stock > 0) ? 'Disponible' : 'Agotado' }}
+                </span>
               } @else {
                 <button
                   type="button"

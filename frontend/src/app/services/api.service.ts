@@ -94,6 +94,10 @@ export class ApiService {
     return this.http.post<Producto[]>(`${this.baseUrl}/productos/reabastecer-criticos`, {});
   }
 
+  cambiarDisponibilidadProducto(id: number, disponible: boolean): Observable<Producto> {
+    return this.http.patch<Producto>(`${this.baseUrl}/productos/${id}/disponibilidad`, { disponible });
+  }
+
   obtenerKardexProducto(productoId: number, page = 0, size = 5): Observable<KardexProductoResponse> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<KardexProductoResponse>(`${this.baseUrl}/productos/${productoId}/kardex`, {

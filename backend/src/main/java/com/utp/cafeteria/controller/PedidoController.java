@@ -41,7 +41,13 @@ public class PedidoController {
             @RequestParam(required = false) Long clienteId,
             @RequestParam(required = false) String vista,
             Authentication authentication) {
-        return service.listar(estado, esCafeteria(authentication) ? clienteId : usuarioId(authentication), vista);
+        String rol = obtenerRol(authentication);
+        if ("COCINA".equals(rol)) {
+            return service.listar(estado, null, vista).stream()
+                    .filter(p -> "PAGADO".equalsIgnoreCase(p.getEstadoPago()))
+                    .toList();
+        }
+        return service.listar(estado, esOperativo(authentication) ? clienteId : usuarioId(authentication), vista);
     }
 
     @GetMapping("/historial")
@@ -116,7 +122,7 @@ public class PedidoController {
     @GetMapping("/{id:[0-9]+}")
     public ResponseEntity<Pedido> buscarPorId(@PathVariable Long id, Authentication authentication) {
         Pedido pedido = service.buscarPorId(id);
-        if (pedido == null || (!esCafeteria(authentication)
+        if (pedido == null || (!esOperativo(authentication)
                 && !usuarioId(authentication).equals(pedido.getClienteId()))) {
             return ResponseEntity.notFound().build();
         }
@@ -170,18 +176,33 @@ public class PedidoController {
     @PatchMapping("/{id:[0-9]+}/estado")
     public ResponseEntity<Pedido> actualizarEstado(@PathVariable Long id,
             @RequestBody ActualizarEstadoPedidoDTO dto, Authentication authentication) {
-        boolean cafeteria = esCafeteria(authentication);
-        Long uid = cafeteria ? null : usuarioId(authentication);
-        Pedido actualizado = service.actualizarEstado(id, dto, cafeteria, uid);
+        String rol = obtenerRol(authentication);
+        Long uid = "ESTUDIANTE".equals(rol) ? usuarioId(authentication) : null;
+        Pedido actualizado = service.actualizarEstado(id, dto, rol, uid);
         if (actualizado == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(actualizado);
     }
 
+    private String obtenerRol(Authentication authentication) {
+        if (authentication == null) return "ESTUDIANTE";
+        for (var authority : authentication.getAuthorities()) {
+            String auth = authority.getAuthority();
+            if ("ROLE_CAFETERIA".equals(auth)) return "CAFETERIA";
+            if ("ROLE_RECEPCIONISTA".equals(auth)) return "RECEPCIONISTA";
+            if ("ROLE_COCINA".equals(auth)) return "COCINA";
+        }
+        return "ESTUDIANTE";
+    }
+
+    private boolean esOperativo(Authentication authentication) {
+        String rol = obtenerRol(authentication);
+        return "CAFETERIA".equals(rol) || "RECEPCIONISTA".equals(rol) || "COCINA".equals(rol);
+    }
+
     private boolean esCafeteria(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_CAFETERIA"));
+        return "CAFETERIA".equals(obtenerRol(authentication));
     }
 
     private Long usuarioId(Authentication authentication) {
