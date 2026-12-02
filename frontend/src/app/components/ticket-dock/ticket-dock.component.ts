@@ -31,18 +31,25 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               <rect width="7" height="9" x="14" y="12" rx="1" />
               <rect width="7" height="5" x="3" y="16" rx="1" />
             </svg>
-            <span>MODO CAJA & COCINA</span>
+            <span>
+              {{
+                store.esCocina()
+                  ? 'MODO KDS COCINA'
+                  : store.esRecepcionista()
+                    ? 'MODO CAJA & BARRA'
+                    : 'MODO CAJA & COCINA'
+              }}
+            </span>
           </h3>
-          <small>PANEL OPERATIVO · ROL CAFETERÍA</small>
+          <small>PANEL OPERATIVO · ROL {{ store.sesion()?.rol || 'CAFETERÍA' }}</small>
         </div>
 
         <div class="receipt-items">
           <div
             style="background: var(--bg-warm); border: 1.5px dashed var(--ink); padding: 14px; margin-bottom: 12px; font-family: 'Space Mono', monospace; font-size: 0.74rem; line-height: 1.45;"
           >
-            <strong>CUENTA ADMINISTRATIVA ACTIVA</strong><br />
-            El personal de Cafetería gestiona las comandas, el stock y el arqueo de caja; la emisión
-            de tickets de compra está habilitada únicamente para cuentas de <strong>ESTUDIANTE</strong>.
+            <strong>CUENTA OPERATIVA ACTIVA ({{ store.sesion()?.rol }})</strong><br />
+            La emisión de tickets de compra está habilitada únicamente para cuentas de <strong>ESTUDIANTE</strong>.
           </div>
 
           <div class="receipt-row">
@@ -68,15 +75,17 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
         </div>
 
         <div class="receipt-pay-box">
-          <div
-            style="display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0;"
-            class="font-mono"
-          >
-            <span style="font-size: 0.78rem; font-weight: 700;">RECAUDACIÓN DÍA:</span>
-            <strong style="font-size: 1.2rem; color: var(--green);">
-              S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}
-            </strong>
-          </div>
+          @if (store.puedeGestionarCaja()) {
+            <div
+              style="display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0;"
+              class="font-mono"
+            >
+              <span style="font-size: 0.78rem; font-weight: 700;">RECAUDACIÓN DÍA:</span>
+              <strong style="font-size: 1.2rem; color: var(--green);">
+                S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}
+              </strong>
+            </div>
+          }
 
           <button
             type="button"

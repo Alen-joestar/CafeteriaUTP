@@ -29,9 +29,23 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;"
       >
         <div>
-          <h2 style="font-size: 1.7rem;">03 / Control de Caja, Cocina, Escáner QR y Arqueo</h2>
+          <h2 style="font-size: 1.7rem;">
+            {{
+              store.esCocina()
+                ? '03 / Tablero KDS de Cocina y Disponibilidad'
+                : store.esRecepcionista()
+                  ? '03 / Control de Caja, Entregas QR/PIN y Mesa de Ayuda'
+                  : '03 / Control de Caja, Cocina, Escáner QR y Arqueo'
+            }}
+          </h2>
           <p style="color: var(--muted); font-size: 0.88rem;">
-            Valida entregas por PIN/QR, gestiona comandas en tiempo real y exporta el cierre de caja.
+            {{
+              store.esCocina()
+                ? 'Gestiona comandas pagadas en preparación, controla el estado de cocina y marca platos agotados.'
+                : store.esRecepcionista()
+                  ? 'Valida pagos, entrega boletos por PIN/QR, consulta arqueo del día y atiende tickets ITIL.'
+                  : 'Valida entregas por PIN/QR, gestiona comandas en tiempo real, KPIs ITIL y cierre de caja.'
+            }}
           </p>
         </div>
         <div class="admin-subtabs">

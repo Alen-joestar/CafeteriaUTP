@@ -46,7 +46,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
             >
               <span>Abrir Vista Web de Verificación</span>
             </button>
-            @if (store.esCafeteria() && pedQr.estado === 'LISTO') {
+            @if (store.puedeGestionarCaja() && pedQr.estado === 'LISTO') {
               <button
                 type="button"
                 class="btn-emitir"
@@ -99,7 +99,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
           </div>
 
           <div style="display: flex; gap: 10px; justify-content: center;">
-            @if (store.esCafeteria() && verif.estado === 'LISTO') {
+            @if (store.puedeGestionarCaja() && verif.estado === 'LISTO') {
               <button
                 type="button"
                 class="btn-emitir"

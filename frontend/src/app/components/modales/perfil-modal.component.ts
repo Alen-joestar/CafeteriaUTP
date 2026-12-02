@@ -150,12 +150,14 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               </div>
             </div>
           } @else {
-            <!-- Vista de Perfil Operativo (Gestión de Turno, Stock Crítico y Exportación) -->
+            <!-- Vista de Perfil Operativo (adaptada por rol SoD) -->
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;">
-              <div class="font-mono" style="background: var(--bg-warm); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
-                <small style="color: var(--muted); font-size: 0.63rem; display: block;">RECAUDACIÓN DEL DÍA</small>
-                <strong style="font-size: 1rem; color: var(--green-ink);">S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
-              </div>
+              @if (store.puedeGestionarCaja()) {
+                <div class="font-mono" style="background: var(--bg-warm); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
+                  <small style="color: var(--muted); font-size: 0.63rem; display: block;">RECAUDACIÓN DEL DÍA</small>
+                  <strong style="font-size: 1rem; color: var(--green-ink);">S/ {{ store.totalRecaudadoDia() | number: '1.2-2' }}</strong>
+                </div>
+              }
               <div class="font-mono" style="background: var(--bg-warm); border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
                 <small style="color: var(--muted); font-size: 0.63rem; display: block;">COMANDAS EN CURSO</small>
                 <strong style="font-size: 1rem;">{{ store.pedidosEnCurso().length }} activas</strong>
@@ -166,12 +168,14 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                   {{ store.productosStockCriticoCount() }} insumos
                 </strong>
               </div>
-              <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
-                <small style="color: var(--muted); font-size: 0.63rem; display: block;">TICKETS ITIL ABIERTOS</small>
-                <strong style="font-size: 0.92rem;" [style.color]="store.incidenciasAbiertasCount() > 0 ? 'var(--utp-red)' : 'var(--ink)'">
-                  {{ store.incidenciasAbiertasCount() }} pendientes
-                </strong>
-              </div>
+              @if (store.puedeGestionarCaja()) {
+                <div class="font-mono" style="background: var(--surface); border: 1px solid var(--ink); border-radius: 10px; padding: 8px 10px;">
+                  <small style="color: var(--muted); font-size: 0.63rem; display: block;">TICKETS ITIL ABIERTOS</small>
+                  <strong style="font-size: 0.92rem;" [style.color]="store.incidenciasAbiertasCount() > 0 ? 'var(--utp-red)' : 'var(--ink)'">
+                    {{ store.incidenciasAbiertasCount() }} pendientes
+                  </strong>
+                </div>
+              }
             </div>
 
             <div
@@ -184,17 +188,21 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 </span>
               </span>
               <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button type="button" class="action-pill" (click)="store.alternarEstadoCocinaAdmin()">
-                  {{ store.cocinaAbierta() ? 'Pausar Cocina' : 'Reabrir Cocina' }}
-                </button>
-                @if (store.productosStockCriticoCount() > 0) {
+                @if (store.puedeGestionarCocina()) {
+                  <button type="button" class="action-pill" (click)="store.alternarEstadoCocinaAdmin()">
+                    {{ store.cocinaAbierta() ? 'Pausar Cocina' : 'Reabrir Cocina' }}
+                  </button>
+                }
+                @if (store.puedeAdministrarSistema() && store.productosStockCriticoCount() > 0) {
                   <button type="button" class="action-pill" (click)="store.reabastecerStockCriticoAdmin()">
                     Reabastecer Stock (20 u.)
                   </button>
                 }
-                <button type="button" class="action-pill" (click)="store.exportarArqueoCsv()">
-                  Exportar Arqueo .CSV
-                </button>
+                @if (store.puedeGestionarCaja()) {
+                  <button type="button" class="action-pill" (click)="store.exportarArqueoCsv()">
+                    Exportar Arqueo .CSV
+                  </button>
+                }
               </div>
             </div>
           }

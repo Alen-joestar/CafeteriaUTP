@@ -1482,8 +1482,15 @@ export class CafeteriaStore {
   }
 
   agregarAlCarrito(producto: Producto): void {
-    if (this.esCafeteria()) {
+    if (this.puedeAdministrarSistema()) {
       this.abrirModalEditarProducto(producto);
+      return;
+    }
+    if (this.esCocina()) {
+      this.alternarDisponibilidadProducto(producto);
+      return;
+    }
+    if (this.esRecepcionista()) {
       return;
     }
     if (!producto.disponible || (producto.stock != null && producto.stock <= 0)) {
@@ -1764,7 +1771,7 @@ export class CafeteriaStore {
     this.productoKardexModal.set(prod);
     this.kardexServidor.set(null);
     this.kardexPaginaActual.set(0);
-    if (prod.id && this.esCafeteria()) {
+    if (prod.id && this.puedeAdministrarSistema()) {
       this.cargarPaginaKardex(prod.id, 0, true);
     }
   }
@@ -2184,7 +2191,7 @@ export class CafeteriaStore {
   }
 
   cargarUsuarios(): void {
-    if (!this.esCafeteria()) return;
+    if (!this.puedeAdministrarSistema()) return;
     this.api.listarUsuarios().subscribe({
       next: (lista) => this.usuarios.set(lista),
       error: (err) =>
