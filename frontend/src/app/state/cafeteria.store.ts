@@ -75,6 +75,14 @@ export class CafeteriaStore {
     return base.split(/\s+/)[0];
   });
 
+  textoHoverPagar = computed(() => {
+    const nombre = this.primerNombreUsuario();
+    if (nombre && nombre.length <= 10) {
+      return `¡A disfrutar, ${nombre}!`;
+    }
+    return nombre ? '¡A disfrutar tu pedido!' : '¡Vamos por tu pedido!';
+  });
+
   saludoHorario = computed(() => {
     const hora = new Date().getHours();
     const nombre = this.primerNombreUsuario();

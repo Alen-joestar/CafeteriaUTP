@@ -364,7 +364,7 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
               <span class="btn-swap-text">
                 <span class="swap-default">PAGAR CON UTP PAY</span>
                 <span class="swap-hover" aria-hidden="true">
-                  {{ store.primerNombreUsuario() ? '¡A disfrutar, ' + store.primerNombreUsuario() + '!' : '¡Vamos por tu pedido!' }}
+                  {{ store.textoHoverPagar() }}
                 </span>
               </span>
             }
