@@ -382,11 +382,19 @@ class CafeteriaApplicationTests {
         Producto bebida = productos.saveAndFlush(new Producto(null, "Refresco Flujo E2E", "Maracuyá",
                 3.0, "BEBIDAS", true, null, 10));
 
-        // 1. Estudiante emite pedido con Combo Dúo (-1.0) + extra QUESO (+1.5) y pago UTP Pay
+        // 1. Autorizar pago UTP Pay con firma HMAC en servidor y emitir pedido con Combo Dúo (-1.0) + extra QUESO (+1.5)
         // Total esperado: 7.0 + 3.0 + 1.5 - 1.0 = 10.5
+        MvcResult authPago = mockMvc.perform(conToken(post("/api/pagos/autorizar")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"metodoPago\":\"YAPE\",\"monto\":10.5}"), studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.referenciaPago").isNotEmpty())
+                .andReturn();
+        String refAutorizada = JsonPath.read(authPago.getResponse().getContentAsString(), "$.referenciaPago");
+
         String bodyPedido = """
-                {"metodoPago":"YAPE","referenciaPago":"UTPPAY-E2E-999","extrasIds":["QUESO"],"items":[{"productoId":%d,"cantidad":1},{"productoId":%d,"cantidad":1}]}
-                """.formatted(sandwich.getId(), bebida.getId());
+                {"metodoPago":"YAPE","referenciaPago":"%s","extrasIds":["QUESO"],"items":[{"productoId":%d,"cantidad":1},{"productoId":%d,"cantidad":1}]}
+                """.formatted(refAutorizada, sandwich.getId(), bebida.getId());
 
         MvcResult creado = mockMvc.perform(conToken(post("/api/pedidos")
                 .contentType(MediaType.APPLICATION_JSON).content(bodyPedido), studentToken))
@@ -451,7 +459,7 @@ class CafeteriaApplicationTests {
         mockMvc.perform(comoAdmin(put("/api/pedidos/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON).content(update)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("LISTO"))
+                .andExpect(jsonPath("$.estado").value("NUEVO"))
                 .andExpect(jsonPath("$.total").value(12.75));
 
         mockMvc.perform(comoAdmin(delete("/api/pedidos/{id}", id)))
@@ -550,6 +558,79 @@ class CafeteriaApplicationTests {
 
     private MockHttpServletRequestBuilder conToken(MockHttpServletRequestBuilder request, String token) {
         return request.header("Authorization", "Bearer " + token);
+    }
+
+    @Test
+    void rechazaItemsDuplicadosSuperandoTopeYReferenciaUtppayFalsificadaQuedaPendiente() throws Exception {
+        Usuario estudiante = crearEstudiante();
+        String studentToken = iniciarSesion(estudiante.getCodigo(), STUDENT_PASSWORD);
+        Producto plato = productos.saveAndFlush(new Producto(null, "Triple Tope", "Test",
+                5.0, "SANDWICH", true, null, 25));
+
+        String bodyDuplicado = """
+                {"metodoPago":"YAPE","items":[{"productoId":%d,"cantidad":6},{"productoId":%d,"cantidad":5}]}
+                """.formatted(plato.getId(), plato.getId());
+        mockMvc.perform(conToken(post("/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON).content(bodyDuplicado), studentToken))
+                .andExpect(status().isBadRequest());
+
+        String bodyFalsificado = """
+                {"metodoPago":"YAPE","referenciaPago":"UTPPAY-FALSO-999999","items":[{"productoId":%d,"cantidad":1}]}
+                """.formatted(plato.getId());
+        mockMvc.perform(conToken(post("/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON).content(bodyFalsificado), studentToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estadoPago").value("PENDIENTE"));
+    }
+
+    @Test
+    void flujoCompletoItil4IncidentesPrioridadKedbMetricasSlmYAuditoria() throws Exception {
+        Usuario estudiante = crearEstudiante();
+        String studentToken = iniciarSesion(estudiante.getCodigo(), STUDENT_PASSWORD);
+
+        // 1. Admin crea error conocido en KEDB
+        mockMvc.perform(comoAdmin(post("/api/itil/problemas")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"titulo\":\"Demora plancha test\",\"tipoIncidenteRelacionado\":\"DEMORA_EN_BARRA\",\"causaRaiz\":\"Hora pico\",\"workaround\":\"Priorizar plancha 2\"}")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estado").value("ERROR_CONOCIDO"));
+
+        // 2. Estudiante registra incidente ALTO x ALTA -> P1 (SLA 10 min) y recibe workaround KEDB automático
+        MvcResult incRes = mockMvc.perform(conToken(post("/api/itil/incidencias")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"categoriaTicket\":\"INCIDENTE\",\"tipo\":\"DEMORA_EN_BARRA\",\"detalle\":\"Mi pedido demora 15 min\",\"impacto\":\"ALTO\",\"urgencia\":\"ALTA\"}"),
+                studentToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.prioridad").value("P1"))
+                .andExpect(jsonPath("$.slaObjetivoMin").value(10))
+                .andExpect(jsonPath("$.workaroundSugerido").isNotEmpty())
+                .andReturn();
+        long incId = idDe(incRes);
+
+        // 3. Admin resuelve ticket -> calcula MTTR y cumplimiento SLA
+        mockMvc.perform(comoAdmin(patch("/api/itil/incidencias/{id}", incId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"RESUELTA\",\"respuesta\":\"Se aplicó workaround y se entregó pedido\"}")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("RESUELTA"))
+                .andExpect(jsonPath("$.slaCumplido").value(true));
+
+        // 4. Estudiante no puede consultar métricas SLM ni auditoría (403)
+        mockMvc.perform(conToken(get("/api/itil/metricas"), studentToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(conToken(get("/api/itil/auditoria"), studentToken))
+                .andExpect(status().isForbidden());
+
+        // 5. Admin consulta métricas SLM y auditoría paginada
+        mockMvc.perform(comoAdmin(get("/api/itil/metricas")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketsResueltos").isNumber())
+                .andExpect(jsonPath("$.disponibilidadServicioPct").isNumber());
+
+        mockMvc.perform(comoAdmin(get("/api/itil/auditoria?page=0&size=10")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.totalElements").isNumber());
     }
 
     private String pedido(Long clienteId, Long productoId, int cantidad) {

@@ -3,12 +3,16 @@ import { Subscription } from 'rxjs';
 import * as QRCode from 'qrcode';
 import {
   ArqueoCajaResponse,
+  AuditoriaEventoItem,
   ExtraCatalogo,
+  IncidenciaItil,
   ItemCarrito,
   KardexProductoResponse,
   LoginResponse,
+  MetricasSlmResponse,
   Pedido,
   PreferenciaUsuarioResponse,
+  ProblemaKedb,
   Producto,
   ResumenClienteResponse,
   Usuario
@@ -38,7 +42,7 @@ export class CafeteriaStore {
 
   // Navegación
   vistaActiva = signal<'CATALOGO' | 'MIS_PEDIDOS' | 'ADMIN'>('CATALOGO');
-  subVistaAdmin = signal<'PEDIDOS' | 'PRODUCTOS' | 'USUARIOS' | 'INCIDENCIAS'>('PEDIDOS');
+  subVistaAdmin = signal<'PEDIDOS' | 'PRODUCTOS' | 'USUARIOS' | 'INCIDENCIAS' | 'SLM' | 'AUDITORIA'>('PEDIDOS');
 
   // Sesión
   sesion = signal<LoginResponse | null>(null);
@@ -505,9 +509,46 @@ export class CafeteriaStore {
       .sort((a, b) => b.id - a.id)
   );
 
-  incidenciasAbiertasCount = computed(
-    () => this.pedidos().filter((p) => p.incidenciaEstado === 'ABIERTA').length
-  );
+  // ITIL 4: SLM, Incidentes P1-P4, Problemas KEDB y Auditoría
+  metricasSlm = signal<MetricasSlmResponse | null>(null);
+  cargandoSlm = signal(false);
+  fechaDesdeSlm = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  fechaHastaSlm = new Date().toISOString().slice(0, 10);
+
+  incidenciasItil = signal<IncidenciaItil[]>([]);
+  problemasKedb = signal<ProblemaKedb[]>([]);
+  filtroCategoriaItil = signal<'TODOS' | 'INCIDENTE' | 'SOLICITUD_SERVICIO'>('TODOS');
+  filtroPrioridadItil = signal<'TODOS' | 'P1' | 'P2' | 'P3' | 'P4'>('TODOS');
+  respuestasTicketItil: Record<number, string> = {};
+  mostrarPanelKedb = signal(false);
+  nuevoProblemaTitulo = '';
+  nuevoProblemaTipo = 'DEMORA_EN_BARRA';
+  nuevoProblemaCausa = '';
+  nuevoProblemaWorkaround = '';
+
+  // Estudiante: nueva solicitud de servicio o incidente independiente
+  mostrarFormSolicitudServicio = signal(false);
+  formTicketCategoria: 'INCIDENTE' | 'SOLICITUD_SERVICIO' = 'SOLICITUD_SERVICIO';
+  formTicketTipo = 'SOLICITUD_BOLETA_FACTURA';
+  formTicketImpacto: 'ALTO' | 'MEDIO' | 'BAJO' = 'MEDIO';
+  formTicketUrgencia: 'ALTA' | 'MEDIA' | 'BAJA' = 'MEDIA';
+  formTicketDetalle = '';
+  formTicketPedidoId: number | null = null;
+
+  // Auditoría ITIL
+  auditoriaEventos = signal<AuditoriaEventoItem[]>([]);
+  auditoriaEntidadFiltro = signal<string>('TODOS');
+  auditoriaPage = signal(0);
+  auditoriaHasMore = signal(false);
+  cargandoAuditoria = signal(false);
+
+  incidenciasAbiertasCount = computed(() => {
+    const itil = this.incidenciasItil();
+    if (itil.length > 0) {
+      return itil.filter((i) => i.estado !== 'RESUELTA' && i.estado !== 'CERRADA').length;
+    }
+    return this.pedidos().filter((p) => p.incidenciaEstado === 'ABIERTA').length;
+  });
 
   // Admin: Formulario Producto
   mostrarModalProducto = signal(false);
@@ -530,6 +571,7 @@ export class CafeteriaStore {
     if (this.estaAutenticado()) {
       this.cargarPreferenciasUsuario();
       this.cargarPedidos(true);
+      this.cargarIncidenciasItil();
       if (this.esCafeteria()) {
         this.consultarRecaudacion();
       }
@@ -672,6 +714,10 @@ export class CafeteriaStore {
         this.cargarEstadoCocina();
       } else if (ev.tipo === 'productos-cambiados') {
         this.cargarProductos();
+      } else if (ev.tipo === 'incidencia-actualizada') {
+        if (this.estaAutenticado()) {
+          this.cargarIncidenciasItil();
+        }
       }
     });
   }
@@ -1138,11 +1184,18 @@ export class CafeteriaStore {
     }
   }
 
-  cambiarSubVistaAdmin(sub: 'PEDIDOS' | 'PRODUCTOS' | 'USUARIOS' | 'INCIDENCIAS'): void {
+  cambiarSubVistaAdmin(sub: 'PEDIDOS' | 'PRODUCTOS' | 'USUARIOS' | 'INCIDENCIAS' | 'SLM' | 'AUDITORIA'): void {
     this.subVistaAdmin.set(sub);
-    if (sub === 'PEDIDOS' || sub === 'INCIDENCIAS') {
+    if (sub === 'PEDIDOS') {
       this.cargarPedidos(true);
       this.consultarRecaudacion();
+    } else if (sub === 'INCIDENCIAS') {
+      this.cargarIncidenciasItil();
+      this.cargarProblemasKedb();
+    } else if (sub === 'SLM') {
+      this.cargarMetricasSlm();
+    } else if (sub === 'AUDITORIA') {
+      this.cargarAuditoria(true);
     } else if (sub === 'PRODUCTOS') {
       this.cargarProductos();
     } else if (sub === 'USUARIOS') {
@@ -1547,9 +1600,17 @@ export class CafeteriaStore {
   }
 
   procesarPagoInstantaneoUtpPay(): void {
-    const sufijo = Math.floor(100000 + Math.random() * 900000);
-    this.referenciaPago = `UTPPAY-${this.metodoPago()}-${sufijo}`;
-    this.confirmarPedido();
+    this.cargando.set(true);
+    this.api.autorizarPago(this.metodoPago(), this.totalMontoCarrito()).subscribe({
+      next: (resp) => {
+        this.referenciaPago = resp.referenciaPago;
+        this.confirmarPedido();
+      },
+      error: (err) => {
+        this.cargando.set(false);
+        this.mostrarMensaje('error', err?.error?.error || 'No se pudo autorizar el pago en la pasarela');
+      }
+    });
   }
 
   confirmarPedidoConReferenciaManual(): void {
@@ -1721,7 +1782,8 @@ export class CafeteriaStore {
       this.cargarResumenCliente();
       this.cargarHistorialPaginado(true);
     }
-    this.api.listarPedidos().subscribe({
+    const vista = this.esCafeteria() ? undefined : 'activos';
+    this.api.listarPedidos(undefined, vista).subscribe({
       next: (lista) => {
         this.cargandoPedidos.set(false);
         if (!esCargaInicial && this.estadosPreviosPedidos.size > 0) {
@@ -2143,5 +2205,182 @@ export class CafeteriaStore {
 
   eliminarUsuarioAdmin(u: Usuario): void {
     this.solicitarEliminarUsuario(u);
+  }
+
+  // ================= ITIL 4: SLM, INCIDENTES P1-P4, KEDB Y AUDITORÍA =================
+  cargarMetricasSlm(): void {
+    if (!this.esCafeteria()) return;
+    this.cargandoSlm.set(true);
+    this.api.obtenerMetricasItil(this.fechaDesdeSlm, this.fechaHastaSlm).subscribe({
+      next: (resp) => {
+        this.metricasSlm.set(resp);
+        this.cargandoSlm.set(false);
+      },
+      error: (err) => {
+        this.cargandoSlm.set(false);
+        this.mostrarMensaje('error', err?.error?.error || 'No se pudieron cargar las métricas SLM');
+      }
+    });
+  }
+
+  cargarIncidenciasItil(): void {
+    if (!this.estaAutenticado()) return;
+    this.api
+      .listarIncidenciasItil({
+        categoria: this.filtroCategoriaItil(),
+        prioridad: this.filtroPrioridadItil()
+      })
+      .subscribe({
+        next: (lista) => this.incidenciasItil.set(lista || []),
+        error: () => {}
+      });
+  }
+
+  cargarProblemasKedb(): void {
+    if (!this.esCafeteria()) return;
+    this.api.listarProblemasKedb().subscribe({
+      next: (lista) => this.problemasKedb.set(lista || []),
+      error: () => {}
+    });
+  }
+
+  enviarTicketItilEstudiante(): void {
+    const detalle = this.formTicketDetalle.trim();
+    if (!detalle) {
+      this.mostrarMensaje('error', 'Describe brevemente el detalle de tu ticket');
+      return;
+    }
+    this.api
+      .crearIncidenciaItil({
+        pedidoId: this.formTicketPedidoId,
+        categoriaTicket: this.formTicketCategoria,
+        tipo: this.formTicketTipo,
+        detalle,
+        impacto: this.formTicketImpacto,
+        urgencia: this.formTicketUrgencia
+      })
+      .subscribe({
+        next: (creada) => {
+          this.formTicketDetalle = '';
+          this.formTicketPedidoId = null;
+          this.mostrarFormSolicitudServicio.set(false);
+          this.cargarIncidenciasItil();
+          this.mostrarMensaje(
+            'exito',
+            `Ticket ${creada.codigo} registrado (${creada.prioridad} · SLA ${creada.slaObjetivoMin} min)`
+          );
+        },
+        error: (err) =>
+          this.mostrarMensaje('error', err?.error?.error || 'No se pudo registrar el ticket ITIL')
+      });
+  }
+
+  actualizarTicketItilAdmin(
+    ticket: IncidenciaItil,
+    estado: 'EN_INVESTIGACION' | 'ESCALADA' | 'RESUELTA' | 'CERRADA',
+    problemaId?: number | null
+  ): void {
+    const respuesta = (this.respuestasTicketItil[ticket.id] || '').trim();
+    if ((estado === 'RESUELTA' || estado === 'CERRADA') && !respuesta && !ticket.respuesta) {
+      this.mostrarMensaje('error', 'Escribe la acción correctiva o respuesta antes de resolver el ticket');
+      return;
+    }
+    this.api
+      .actualizarIncidenciaItil(ticket.id, {
+        estado,
+        respuesta: respuesta || undefined,
+        problemaId: problemaId ?? undefined
+      })
+      .subscribe({
+        next: (actualizado) => {
+          if (estado === 'RESUELTA' || estado === 'CERRADA') {
+            this.respuestasTicketItil[ticket.id] = '';
+          }
+          this.cargarIncidenciasItil();
+          this.cargarPedidos(false);
+          this.mostrarMensaje('exito', `Ticket ${actualizado.codigo} actualizado a ${actualizado.estado}`);
+        },
+        error: (err) =>
+          this.mostrarMensaje('error', err?.error?.error || 'Error al actualizar el ticket ITIL')
+      });
+  }
+
+  aplicarWorkaroundTicket(ticket: IncidenciaItil): void {
+    if (ticket.workaroundSugerido) {
+      this.respuestasTicketItil[ticket.id] = `[KEDB ${ticket.codigoProblema || ''}] ${ticket.workaroundSugerido}`.trim();
+    }
+  }
+
+  crearProblemaKedbAdmin(): void {
+    if (!this.nuevoProblemaTitulo.trim() || !this.nuevoProblemaWorkaround.trim()) {
+      this.mostrarMensaje('error', 'Ingresa título y solución temporal (workaround) para la KEDB');
+      return;
+    }
+    this.api
+      .crearProblemaKedb({
+        titulo: this.nuevoProblemaTitulo.trim(),
+        tipoIncidenteRelacionado: this.nuevoProblemaTipo,
+        causaRaiz: this.nuevoProblemaCausa.trim() || 'En investigación de causa raíz',
+        workaround: this.nuevoProblemaWorkaround.trim()
+      })
+      .subscribe({
+        next: (creado) => {
+          this.nuevoProblemaTitulo = '';
+          this.nuevoProblemaCausa = '';
+          this.nuevoProblemaWorkaround = '';
+          this.cargarProblemasKedb();
+          this.mostrarMensaje('exito', `Problema ${creado.codigo} registrado en la KEDB`);
+        },
+        error: (err) =>
+          this.mostrarMensaje('error', err?.error?.error || 'No se pudo registrar el problema en KEDB')
+      });
+  }
+
+  cargarAuditoria(reiniciar = true): void {
+    if (!this.esCafeteria()) return;
+    const nextPage = reiniciar ? 0 : this.auditoriaPage() + 1;
+    this.cargandoAuditoria.set(true);
+    this.api.listarAuditoriaItil(nextPage, 20, this.auditoriaEntidadFiltro()).subscribe({
+      next: (resp) => {
+        this.cargandoAuditoria.set(false);
+        this.auditoriaPage.set(resp.page);
+        this.auditoriaHasMore.set(resp.hasMore);
+        if (reiniciar) {
+          this.auditoriaEventos.set(resp.content || []);
+        } else {
+          this.auditoriaEventos.update((prev) => [...prev, ...(resp.content || [])]);
+        }
+      },
+      error: (err) => {
+        this.cargandoAuditoria.set(false);
+        this.mostrarMensaje('error', err?.error?.error || 'No se pudo cargar el registro de auditoría');
+      }
+    });
+  }
+
+  exportarAuditoriaCsv(): void {
+    const lista = this.auditoriaEventos();
+    if (!lista.length) {
+      this.mostrarMensaje('error', 'No hay registros de auditoría para exportar');
+      return;
+    }
+    const headers = ['ID', 'Fecha', 'Usuario', 'Entidad', 'EntidadId', 'Accion', 'Detalle'];
+    const filas = lista.map((e) => [
+      e.id,
+      e.fecha,
+      e.usuarioCodigo,
+      e.entidad,
+      e.entidadId ?? '',
+      e.accion,
+      `"${(e.detalle || '').replace(/"/g, '""')}"`
+    ]);
+    const csv = '\uFEFF' + [headers.join(','), ...filas.map((f) => f.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `auditoria-itil-cafeteria-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

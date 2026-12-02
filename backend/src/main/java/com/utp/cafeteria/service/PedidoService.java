@@ -42,26 +42,42 @@ public class PedidoService {
     private final PasarelaPago pasarelaPago;
     private final ConfiguracionRepository configuracion;
     private final EventoService eventos;
+    private final AuditoriaService auditoria;
+    private final IncidenciaService incidenciaService;
 
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
             PasarelaPago pasarelaPago) {
-        this(pedidos, productos, usuarios, pasarelaPago, null, null);
+        this(pedidos, productos, usuarios, pasarelaPago, null, null, null, null);
     }
 
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
             PasarelaPago pasarelaPago, ConfiguracionRepository configuracion) {
-        this(pedidos, productos, usuarios, pasarelaPago, configuracion, null);
+        this(pedidos, productos, usuarios, pasarelaPago, configuracion, null, null, null);
+    }
+
+    public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
+            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion, EventoService eventos) {
+        this(pedidos, productos, usuarios, pasarelaPago, configuracion, eventos, null, null);
     }
 
     @Autowired
     public PedidoService(PedidoRepository pedidos, ProductoRepository productos, UsuarioRepository usuarios,
-            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion, EventoService eventos) {
+            PasarelaPago pasarelaPago, ConfiguracionRepository configuracion, EventoService eventos,
+            AuditoriaService auditoria, IncidenciaService incidenciaService) {
         this.pedidos = pedidos;
         this.productos = productos;
         this.usuarios = usuarios;
         this.pasarelaPago = pasarelaPago;
         this.configuracion = configuracion;
         this.eventos = eventos;
+        this.auditoria = auditoria;
+        this.incidenciaService = incidenciaService;
+    }
+
+    private void auditar(String entidad, Long id, String accion, String detalle) {
+        if (auditoria != null) {
+            auditoria.registrar(entidad, id, accion, detalle);
+        }
     }
 
     private void publicarEvento(String tipo, Long id) {
@@ -95,18 +111,37 @@ public class PedidoService {
     public java.util.Map<String, Object> listarHistorialPaginado(Long clienteId, String estado, int page, int size) {
         int paginaSegura = Math.max(0, page);
         int tamanoSeguro = Math.min(50, Math.max(1, size));
-        List<Pedido> filtrados = pedidos.buscar(null, clienteId).stream()
-                .filter(p -> "ENTREGADO".equalsIgnoreCase(p.getEstado()) || "CANCELADO".equalsIgnoreCase(p.getEstado()))
-                .filter(p -> estado == null || estado.isBlank() || "TODOS".equalsIgnoreCase(estado)
-                        || estado.trim().equalsIgnoreCase(p.getEstado()))
-                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
-                .toList();
+        String estadoFiltro = (estado == null || estado.isBlank() || "TODOS".equalsIgnoreCase(estado))
+                ? null
+                : estado.trim().toUpperCase(Locale.ROOT);
 
-        int totalElements = filtrados.size();
-        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / tamanoSeguro);
-        int desde = Math.min(paginaSegura * tamanoSeguro, totalElements);
-        int hasta = Math.min(desde + tamanoSeguro, totalElements);
-        List<Pedido> content = filtrados.subList(desde, hasta);
+        var pageable = org.springframework.data.domain.PageRequest.of(paginaSegura, tamanoSeguro);
+        var paginaIds = pedidos.buscarIdsHistorial(clienteId, estadoFiltro, pageable);
+
+        List<Pedido> content;
+        long totalElements;
+        int totalPages;
+        boolean hasMore;
+
+        if (paginaIds != null) {
+            totalElements = paginaIds.getTotalElements();
+            totalPages = paginaIds.getTotalPages();
+            hasMore = paginaIds.hasNext();
+            List<Long> ids = paginaIds.getContent();
+            content = ids.isEmpty() ? List.of() : pedidos.buscarPorIdsCompletos(ids);
+        } else {
+            List<Pedido> filtrados = pedidos.buscar(null, clienteId).stream()
+                    .filter(p -> "ENTREGADO".equalsIgnoreCase(p.getEstado()) || "CANCELADO".equalsIgnoreCase(p.getEstado()))
+                    .filter(p -> estadoFiltro == null || estadoFiltro.equalsIgnoreCase(p.getEstado()))
+                    .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                    .toList();
+            totalElements = filtrados.size();
+            totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / tamanoSeguro);
+            int desde = Math.min(paginaSegura * tamanoSeguro, filtrados.size());
+            int hasta = Math.min(desde + tamanoSeguro, filtrados.size());
+            content = filtrados.subList(desde, hasta);
+            hasMore = hasta < filtrados.size();
+        }
 
         java.util.Map<String, Object> resp = new java.util.LinkedHashMap<>();
         resp.put("content", content);
@@ -114,7 +149,7 @@ public class PedidoService {
         resp.put("size", tamanoSeguro);
         resp.put("totalElements", totalElements);
         resp.put("totalPages", totalPages);
-        resp.put("hasMore", hasta < totalElements);
+        resp.put("hasMore", hasMore);
         return resp;
     }
 
@@ -131,15 +166,16 @@ public class PedidoService {
 
         for (Pedido p : delCliente) {
             if (!"CANCELADO".equalsIgnoreCase(p.getEstado())) {
-                double descCombo = p.getDescuentoCombo() != null ? p.getDescuentoCombo() : 0.0;
                 double descPts = p.getDescuentoPuntos() != null ? p.getDescuentoPuntos() : 0.0;
-                ahorroTotal += descCombo + descPts;
                 if (descPts > 0) {
                     puntosGastados += 100;
                 }
             }
             if ("ENTREGADO".equalsIgnoreCase(p.getEstado())) {
                 entregados++;
+                double descCombo = p.getDescuentoCombo() != null ? p.getDescuentoCombo() : 0.0;
+                double descPts = p.getDescuentoPuntos() != null ? p.getDescuentoPuntos() : 0.0;
+                ahorroTotal += descCombo + descPts;
                 if (p.getTotal() != null) {
                     puntosGanados += (int) Math.floor(p.getTotal());
                 }
@@ -196,9 +232,12 @@ public class PedidoService {
         int devueltasCanceladas = 0;
         List<java.util.Map<String, Object>> todosMovimientos = new ArrayList<>();
 
-        List<Pedido> todosPedidos = pedidos.buscar(null, null).stream()
-                .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
-                .toList();
+        List<Pedido> pedidosProducto = pedidos.buscarPorProductoId(prod.getId());
+        List<Pedido> todosPedidos = (pedidosProducto != null && !pedidosProducto.isEmpty())
+                ? pedidosProducto
+                : pedidos.buscar(null, null).stream()
+                        .sorted((a, b) -> Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L))
+                        .toList();
 
         for (Pedido ped : todosPedidos) {
             if (ped.getItems() == null) continue;
@@ -260,7 +299,7 @@ public class PedidoService {
             throw new IllegalArgumentException(
                     "La recepción de pedidos en cocina está temporalmente en pausa (" + obtenerMotivoPausaCocina() + ")");
         }
-        var cliente = usuarios.findById(solicitud.getClienteId())
+        var cliente = buscarUsuarioConBloqueo(solicitud.getClienteId())
                 .orElseThrow(() -> new IllegalArgumentException("El cliente indicado no existe"));
         String metodo = normalizarMetodoPago(solicitud.getMetodoPago());
 
@@ -270,7 +309,9 @@ public class PedidoService {
                     "El código de operación '" + ref + "' ya fue utilizado en otro pedido (validación antifraude)");
         }
 
-        boolean seraPagoDirecto = ref != null && ref.toUpperCase(Locale.ROOT).startsWith("UTPPAY-");
+        boolean seraPagoDirecto = ref != null
+                && ref.toUpperCase(Locale.ROOT).startsWith("UTPPAY-")
+                && pasarelaPago.esReferenciaAutorizada(ref);
         if (!seraPagoDirecto) {
             long pendientesActivos = pedidos.buscar(null, cliente.getId()).stream()
                     .filter(p -> ("NUEVO".equalsIgnoreCase(p.getEstado()) || "EN_PREPARACION".equalsIgnoreCase(p.getEstado()))
@@ -308,7 +349,9 @@ public class PedidoService {
         pedido.setMetodoPago(metodo);
         pedido.setReferenciaPago(ref);
         pedido.setEstadoPago(pasarelaPago.procesar(metodo, ref, total));
-        pedido.setFechaRegistro(LocalDateTime.now().format(FECHA));
+        LocalDateTime ahora = LocalDateTime.now();
+        pedido.setFechaCreacion(ahora);
+        pedido.setFechaRegistro(ahora.format(FECHA));
         pedido.setPinEntrega(String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(1000, 10000)));
         String horario = (solicitud.getHorarioRecojo() == null || solicitud.getHorarioRecojo().isBlank())
                 ? "INMEDIATO"
@@ -327,17 +370,31 @@ public class PedidoService {
     public Pedido actualizar(Long id, SolicitudPedidoDTO solicitud) {
         Pedido pedido = pedidos.buscarPorIdCompleto(id).orElse(null);
         if (pedido == null) return null;
+        String estadoActual = pedido.getEstado() == null ? "NUEVO" : pedido.getEstado().toUpperCase(Locale.ROOT);
+        if ("ENTREGADO".equals(estadoActual) || "CANCELADO".equals(estadoActual)) {
+            throw new IllegalArgumentException(
+                    "No se puede editar un pedido que ya está en estado " + estadoActual);
+        }
         var cliente = usuarios.findById(solicitud.getClienteId())
                 .orElseThrow(() -> new IllegalArgumentException("El cliente indicado no existe"));
-        List<DetallePedido> detalles = resolverItemsYDescontarStock(solicitud.getItems(), false);
+
+        devolverStock(pedido);
+        List<DetallePedido> detalles = resolverItemsYDescontarStock(solicitud.getItems(), true);
+        double montoExtras = pedido.getMontoExtras() != null ? pedido.getMontoExtras() : 0.0;
+        double descuentoCombo = calcularDescuentoCombo(detalles);
+        double descuentoPuntos = pedido.getDescuentoPuntos() != null ? pedido.getDescuentoPuntos() : 0.0;
+        double nuevoTotal = Math.max(0.0,
+                detalles.stream().mapToDouble(DetallePedido::getSubtotal).sum() + montoExtras - descuentoCombo - descuentoPuntos);
+
         pedido.setCliente(cliente);
         pedido.setMensaje(solicitud.getMensaje());
         pedido.setItems(detalles);
-        pedido.setTotal(detalles.stream().mapToDouble(DetallePedido::getSubtotal).sum());
-        if (solicitud.getEstado() != null) {
-            pedido.setEstado(validarEstado(solicitud.getEstado()));
-        }
-        return pedidos.save(pedido);
+        pedido.setDescuentoCombo(descuentoCombo);
+        pedido.setTotal(nuevoTotal);
+        Pedido guardado = pedidos.save(pedido);
+        publicarEvento("pedido-actualizado", guardado.getId());
+        publicarEvento("productos-cambiados", null);
+        return guardado;
     }
 
     public Pedido actualizarEstado(Long id, ActualizarEstadoPedidoDTO dto, boolean esCafeteria, Long usuarioAutenticadoId) {
@@ -357,11 +414,13 @@ public class PedidoService {
             }
             devolverStock(pedido);
             pedido.setEstado("CANCELADO");
+            pedido.setFechaCancelacion(LocalDateTime.now());
             String motivoEst = (dto.motivoCancelacion() != null && !dto.motivoCancelacion().isBlank())
                     ? dto.motivoCancelacion().trim()
                     : "Cancelado por el estudiante";
             pedido.setMotivoCancelacion(motivoEst);
             Pedido canceladoEst = pedidos.save(pedido);
+            auditar("PEDIDO", canceladoEst.getId(), "CANCELAR", "Boleto #" + canceladoEst.getCodigo() + " cancelado por estudiante: " + motivoEst);
             publicarEvento("pedido-actualizado", canceladoEst.getId());
             publicarEvento("productos-cambiados", null);
             return canceladoEst;
@@ -376,11 +435,13 @@ public class PedidoService {
                 throw new IllegalArgumentException("No se puede confirmar el pago de una orden que ya fue CANCELADA");
             }
             pedido.setEstadoPago(nuevoEstadoPago);
+            auditar("PEDIDO", pedido.getId(), "PAGO_" + nuevoEstadoPago, "Boleto #" + pedido.getCodigo() + " estado de pago -> " + nuevoEstadoPago);
             if ("RECHAZADO".equals(nuevoEstadoPago)) {
                 if (!"CANCELADO".equalsIgnoreCase(pedido.getEstado())) {
                     devolverStock(pedido);
                 }
                 pedido.setEstado("CANCELADO");
+                pedido.setFechaCancelacion(LocalDateTime.now());
                 String motivoRechazo = (dto.motivoCancelacion() != null && !dto.motivoCancelacion().isBlank())
                         ? dto.motivoCancelacion().trim()
                         : "Pago rechazado en caja: N° de operación no verificado";
@@ -424,6 +485,16 @@ public class PedidoService {
                 } else if (pedido.getMotivoCancelacion() == null || pedido.getMotivoCancelacion().isBlank()) {
                     pedido.setMotivoCancelacion("Cancelado en control de Caja/Cocina");
                 }
+                if (pedido.getFechaCancelacion() == null) {
+                    pedido.setFechaCancelacion(LocalDateTime.now());
+                }
+                auditar("PEDIDO", pedido.getId(), "CANCELAR", "Boleto #" + pedido.getCodigo() + " cancelado: " + pedido.getMotivoCancelacion());
+            } else if ("EN_PREPARACION".equals(nuevoEstado) && pedido.getFechaPreparacion() == null) {
+                pedido.setFechaPreparacion(LocalDateTime.now());
+            } else if ("LISTO".equals(nuevoEstado) && pedido.getFechaListo() == null) {
+                pedido.setFechaListo(LocalDateTime.now());
+            } else if ("ENTREGADO".equals(nuevoEstado) && pedido.getFechaEntrega() == null) {
+                pedido.setFechaEntrega(LocalDateTime.now());
             }
             pedido.setEstado(nuevoEstado);
         }
@@ -459,24 +530,42 @@ public class PedidoService {
         }
     }
 
+    private java.util.Optional<com.utp.cafeteria.model.Usuario> buscarUsuarioConBloqueo(Long id) {
+        if (id == null) return java.util.Optional.empty();
+        var bloqueado = usuarios.buscarPorIdParaActualizar(id);
+        return bloqueado.isPresent() ? bloqueado : usuarios.findById(id);
+    }
+
+    private java.util.Optional<Producto> buscarProductoConBloqueo(Long id) {
+        if (id == null) return java.util.Optional.empty();
+        var bloqueado = productos.buscarPorIdParaActualizar(id);
+        return bloqueado.isPresent() ? bloqueado : productos.findById(id);
+    }
+
     private List<DetallePedido> resolverItemsYDescontarStock(List<ItemPedidoDTO> items, boolean descontarStock) {
         if (items == null || items.isEmpty()) throw new IllegalArgumentException("El pedido debe contener al menos un producto");
-        List<DetallePedido> detalles = new ArrayList<>();
+        java.util.Map<Long, Integer> cantidadesPorProducto = new java.util.LinkedHashMap<>();
         for (ItemPedidoDTO item : items) {
             if (item.productoId() == null || item.cantidad() == null || item.cantidad() < 1)
                 throw new IllegalArgumentException("Cada producto requiere productoId y cantidad mayor a cero");
-            if (item.cantidad() > 10)
+            cantidadesPorProducto.merge(item.productoId(), item.cantidad(), Integer::sum);
+        }
+        List<DetallePedido> detalles = new ArrayList<>();
+        for (var entry : cantidadesPorProducto.entrySet()) {
+            Long productoId = entry.getKey();
+            int cantidad = entry.getValue();
+            if (cantidad > 10)
                 throw new IllegalArgumentException("El máximo permitido por plato en un mismo ticket es de 10 unidades");
-            var producto = productos.findById(item.productoId())
-                    .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + item.productoId()));
+            var producto = (descontarStock ? buscarProductoConBloqueo(productoId) : productos.findById(productoId))
+                    .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + productoId));
             if (!Boolean.TRUE.equals(producto.getDisponible()))
-                throw new IllegalArgumentException("Producto no disponible: " + item.productoId());
+                throw new IllegalArgumentException("Producto no disponible: " + productoId);
             if (descontarStock && producto.getStock() != null) {
-                if (producto.getStock() < item.cantidad()) {
+                if (producto.getStock() < cantidad) {
                     throw new IllegalArgumentException("Stock insuficiente para " + producto.getNombre()
                             + " (disponible: " + producto.getStock() + ")");
                 }
-                int nuevoStock = producto.getStock() - item.cantidad();
+                int nuevoStock = producto.getStock() - cantidad;
                 producto.setStock(nuevoStock);
                 if (nuevoStock == 0) {
                     producto.setDisponible(false);
@@ -485,9 +574,9 @@ public class PedidoService {
             }
             DetallePedido detalle = new DetallePedido();
             detalle.setProducto(producto);
-            detalle.setCantidad(item.cantidad());
+            detalle.setCantidad(cantidad);
             detalle.setPrecioUnitario(producto.getPrecio());
-            detalle.setSubtotal(producto.getPrecio() * item.cantidad());
+            detalle.setSubtotal(producto.getPrecio() * cantidad);
             detalles.add(detalle);
         }
         return detalles;
@@ -502,8 +591,23 @@ public class PedidoService {
     }
 
     public boolean eliminar(Long id) {
-        if (!pedidos.existsById(id)) return false;
+        Pedido pedido = pedidos.buscarPorIdCompleto(id).orElse(null);
+        if (pedido == null) {
+            if (!pedidos.existsById(id)) return false;
+            pedidos.deleteById(id);
+            publicarEvento("pedido-actualizado", id);
+            return true;
+        }
+        if ("ENTREGADO".equalsIgnoreCase(pedido.getEstado())) {
+            throw new IllegalArgumentException(
+                    "No se puede eliminar un pedido ENTREGADO por trazabilidad contable e ITIL");
+        }
+        if (!"CANCELADO".equalsIgnoreCase(pedido.getEstado())) {
+            devolverStock(pedido);
+        }
         pedidos.deleteById(id);
+        publicarEvento("pedido-actualizado", id);
+        publicarEvento("productos-cambiados", null);
         return true;
     }
 
@@ -596,8 +700,13 @@ public class PedidoService {
         if (!"ENTREGADO".equalsIgnoreCase(pedido.getEstado())) {
             throw new IllegalArgumentException("Solo se pueden calificar pedidos que ya fueron ENTREGADOS");
         }
+        if (pedido.getCalificacion() != null) {
+            throw new IllegalArgumentException("Este pedido ya fue calificado anteriormente");
+        }
         pedido.setCalificacion(calificacion);
-        return pedidos.save(pedido);
+        Pedido guardado = pedidos.save(pedido);
+        publicarEvento("pedido-actualizado", guardado.getId());
+        return guardado;
     }
 
     private double calcularDescuentoCombo(List<DetallePedido> detalles) {
@@ -708,6 +817,8 @@ public class PedidoService {
             configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_ABIERTA, Boolean.toString(abierta)));
             configuracion.save(new ConfiguracionSistema(CLAVE_COCINA_MOTIVO, motivoFinal));
         }
+        auditar("COCINA", null, abierta ? "REANUDAR_COCINA" : "PAUSAR_COCINA",
+                abierta ? "Cocina reanudada para recepción de pedidos" : "Cocina pausada: " + motivoFinal);
         publicarEvento("cocina-cambiada", null);
         return java.util.Map.of(
                 "cocinaAbierta", abierta,
@@ -728,6 +839,11 @@ public class PedidoService {
         pedido.setIncidenciaEstado("ABIERTA");
         pedido.setIncidenciaFecha(LocalDateTime.now().format(FECHA));
         Pedido guardado = pedidos.save(pedido);
+        if (incidenciaService != null && pedido.getClienteId() != null) {
+            Long repId = usuarioAutenticadoId != null ? usuarioAutenticadoId : pedido.getClienteId();
+            incidenciaService.crearTicket(repId, pedido.getId(), "INCIDENTE", pedido.getIncidenciaTipo(),
+                    pedido.getIncidenciaDetalle(), "MEDIO", "MEDIA");
+        }
         publicarEvento("pedido-actualizado", guardado.getId());
         return guardado;
     }
@@ -798,7 +914,11 @@ public class PedidoService {
 
         encontrado.setEstado("ENTREGADO");
         encontrado.setEstadoPago("PAGADO");
+        if (encontrado.getFechaEntrega() == null) {
+            encontrado.setFechaEntrega(LocalDateTime.now());
+        }
         Pedido entregado = pedidos.save(encontrado);
+        auditar("PEDIDO", entregado.getId(), "ENTREGAR_PIN", "Entrega validada para boleto #" + entregado.getCodigo());
         publicarEvento("pedido-actualizado", entregado.getId());
         return entregado;
     }

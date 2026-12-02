@@ -72,6 +72,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/auth/password").authenticated()
                         .requestMatchers("/api/preferencias/**").authenticated()
+                        .requestMatchers("/api/pagos/**").authenticated()
 
                         .requestMatchers(HttpMethod.GET, "/api/productos/*/kardex").hasRole("CAFETERIA")
                         .requestMatchers(HttpMethod.GET, "/api/productos", "/api/productos/**").permitAll()
@@ -93,6 +94,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/pedidos", "/api/pedidos/**").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/pedidos/**").authenticated()
+
+                        .requestMatchers(HttpMethod.GET, "/api/itil/incidencias").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/itil/incidencias").authenticated()
+                        .requestMatchers("/api/itil/**").hasRole("CAFETERIA")
 
                         .anyRequest().denyAll())
 

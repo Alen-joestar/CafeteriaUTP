@@ -1,14 +1,18 @@
 package com.utp.cafeteria.config;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import com.utp.cafeteria.model.ProblemaConocido;
 import com.utp.cafeteria.model.Producto;
 import com.utp.cafeteria.model.Usuario;
+import com.utp.cafeteria.repository.ProblemaConocidoRepository;
 import com.utp.cafeteria.repository.ProductoRepository;
 import com.utp.cafeteria.repository.UsuarioRepository;
 
@@ -16,6 +20,7 @@ import com.utp.cafeteria.repository.UsuarioRepository;
 public class BootstrapData implements CommandLineRunner {
     private final UsuarioRepository usuarios;
     private final ProductoRepository productos;
+    private final ProblemaConocidoRepository problemas;
     private final PasswordEncoder passwordEncoder;
     private final String adminPassword;
     private final boolean seedProductos;
@@ -23,8 +28,17 @@ public class BootstrapData implements CommandLineRunner {
     public BootstrapData(UsuarioRepository usuarios, ProductoRepository productos, PasswordEncoder passwordEncoder,
             @Value("${app.bootstrap.admin-password:}") String adminPassword,
             @Value("${app.bootstrap.seed-productos:true}") boolean seedProductos) {
+        this(usuarios, productos, null, passwordEncoder, adminPassword, seedProductos);
+    }
+
+    @Autowired
+    public BootstrapData(UsuarioRepository usuarios, ProductoRepository productos, ProblemaConocidoRepository problemas,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.bootstrap.admin-password:}") String adminPassword,
+            @Value("${app.bootstrap.seed-productos:true}") boolean seedProductos) {
         this.usuarios = usuarios;
         this.productos = productos;
+        this.problemas = problemas;
         this.passwordEncoder = passwordEncoder;
         this.adminPassword = adminPassword;
         this.seedProductos = seedProductos;
@@ -36,6 +50,32 @@ public class BootstrapData implements CommandLineRunner {
         if (seedProductos) {
             inicializarProductos();
         }
+        inicializarKedb();
+    }
+
+    private void inicializarKedb() {
+        if (problemas == null || problemas.count() > 0) {
+            return;
+        }
+        ProblemaConocido p1 = new ProblemaConocido();
+        p1.setCodigo("PRB-0001");
+        p1.setTitulo("Congestión en plancha durante cambio de turno (10:00 - 10:30)");
+        p1.setTipoIncidenteRelacionado("DEMORA_EN_BARRA");
+        p1.setCausaRaiz("Acumulación simultánea de pedidos de sandwiches calientes en el recreo principal.");
+        p1.setWorkaround("Priorizar el boleto en plancha secundaria, avisar al estudiante por barra y ofrecer refresco de cortesía si supera 12 min.");
+        p1.setEstado("ERROR_CONOCIDO");
+        p1.setFechaCreacion(LocalDateTime.now());
+
+        ProblemaConocido p2 = new ProblemaConocido();
+        p2.setCodigo("PRB-0002");
+        p2.setTitulo("Omisión de sobres de cremas o adicionales en empaque rápido");
+        p2.setTipoIncidenteRelacionado("PEDIDO_INCOMPLETO");
+        p2.setCausaRaiz("Etiqueta de cremas revisada parcialmente durante despacho en hora pico.");
+        p2.setWorkaround("Entregar inmediatamente los sobres/adicionales faltantes en mostrador sin cola y verificar el ticket impreso.");
+        p2.setEstado("ERROR_CONOCIDO");
+        p2.setFechaCreacion(LocalDateTime.now());
+
+        problemas.saveAll(List.of(p1, p2));
     }
 
     private void inicializarAdmin() {

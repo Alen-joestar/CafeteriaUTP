@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { Component, ViewEncapsulation, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CafeteriaStore } from '../../state/cafeteria.store';
+import { AdminAuditoriaComponent } from './admin-auditoria.component';
 import { AdminIncidenciasComponent } from './admin-incidencias.component';
+import { AdminItilSlmComponent } from './admin-itil-slm.component';
 import { AdminPedidosComponent } from './admin-pedidos.component';
 import { AdminProductosComponent } from './admin-productos.component';
 import { AdminUsuariosComponent } from './admin-usuarios.component';
@@ -16,7 +18,9 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
     AdminPedidosComponent,
     AdminProductosComponent,
     AdminUsuariosComponent,
-    AdminIncidenciasComponent
+    AdminIncidenciasComponent,
+    AdminItilSlmComponent,
+    AdminAuditoriaComponent
   ],
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -82,6 +86,22 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
             (click)="store.cambiarSubVistaAdmin('INCIDENCIAS')"
           >
             <span>Incidencias ITIL ({{ store.incidenciasAbiertasCount() }})</span>
+          </button>
+          <button
+            type="button"
+            class="tab-arc-btn"
+            [class.active]="store.subVistaAdmin() === 'SLM'"
+            (click)="store.cambiarSubVistaAdmin('SLM')"
+          >
+            <span>KPIs ITIL / SLM</span>
+          </button>
+          <button
+            type="button"
+            class="tab-arc-btn"
+            [class.active]="store.subVistaAdmin() === 'AUDITORIA'"
+            (click)="store.cambiarSubVistaAdmin('AUDITORIA')"
+          >
+            <span>Auditoría</span>
           </button>
         </div>
       </div>
@@ -201,6 +221,12 @@ import { AdminUsuariosComponent } from './admin-usuarios.component';
       }
       @if (store.subVistaAdmin() === 'INCIDENCIAS') {
         <app-admin-incidencias />
+      }
+      @if (store.subVistaAdmin() === 'SLM') {
+        <app-admin-itil-slm />
+      }
+      @if (store.subVistaAdmin() === 'AUDITORIA') {
+        <app-admin-auditoria />
       }
     </section>
   `

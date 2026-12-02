@@ -174,7 +174,7 @@
 .nav-ticket-btn:hover {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  transform: translateX(4px);
+  box-shadow: inset 4px 0 0 rgba(255, 255, 255, 0.45);
 }
 
 .nav-ticket-btn.active {
@@ -546,18 +546,42 @@
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-.dome-card:hover,
-.dome-card:active,
-.dome-card:focus-within {
-  transform: translateY(-7px);
-  border-color: var(--ink);
-  box-shadow: 0 20px 36px rgba(20, 20, 19, 0.12);
+.dome-card::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -10px 0;
+  pointer-events: none;
 }
 
-.dome-card:hover .floating-plate,
-.dome-card:active .floating-plate,
-.dome-card:focus-within .floating-plate {
-  transform: scale(1.05) rotate(3deg);
+@media (hover: hover) and (pointer: fine) {
+  .dome-card:hover,
+  .dome-card:has(:focus-visible) {
+    transform: translateY(-7px);
+    border-color: var(--ink);
+    box-shadow: 0 20px 36px rgba(20, 20, 19, 0.12);
+  }
+
+  .dome-card:hover::after {
+    pointer-events: auto;
+    z-index: -1;
+  }
+
+  .dome-card:hover .floating-plate,
+  .dome-card:has(:focus-visible) .floating-plate {
+    transform: scale(1.05) rotate(3deg);
+  }
+}
+
+@media (hover: none) {
+  .dome-card:active {
+    transform: translateY(-5px);
+    border-color: var(--ink);
+    box-shadow: 0 18px 32px rgba(20, 20, 19, 0.12);
+  }
+
+  .dome-card:active .floating-plate {
+    transform: scale(1.05) rotate(3deg);
+  }
 }
 
 .dome-card.agotado {
@@ -1514,7 +1538,6 @@
 .btn-all-reset:hover:not(:disabled),
 .pay-option:hover:not(:disabled),
 .mobile-drawer-close:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
   box-shadow: 3px 3px 0 var(--shadow-btn-ink);
 }
 
@@ -1544,7 +1567,6 @@
 }
 
 .btn-mini:hover:not(:disabled) {
-  transform: translateY(-2px);
   box-shadow: 0 3px 0 var(--ticket-gold);
 }
 
@@ -1582,7 +1604,6 @@
 }
 
 .btn-emitir:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
   box-shadow: 4px 4px 0 var(--shadow-btn-red);
 }
 
@@ -1617,7 +1638,6 @@
 }
 
 .btn-add-dome:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
   box-shadow: 3px 3px 0 var(--shadow-btn-red);
 }
 
@@ -1639,7 +1659,7 @@
 }
 
 .fav-orb:hover {
-  transform: scale(1.18) rotate(-10deg);
+  transform: scale(1.16) rotate(-10deg);
   box-shadow: 2px 2px 0 var(--utp-red);
 }
 
@@ -1654,7 +1674,7 @@
 }
 
 .star-btn:hover {
-  transform: translateY(-2px) scale(1.1);
+  transform: scale(1.12);
 }
 
 .star-btn.active {
@@ -1669,7 +1689,7 @@
 }
 
 .qty-btn:hover {
-  transform: scale(1.16);
+  transform: scale(1.14);
 }
 
 .qty-btn:active {
@@ -1679,14 +1699,19 @@
 /* 5. Navegación tipo Talonario Perforado y Chips de Cremas / Adicionales */
 .nav-ticket-btn {
   transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 0.18s ease,
     color 0.18s ease,
     box-shadow 0.18s ease;
 }
 
-.nav-ticket-btn:hover {
-  transform: translateX(6px);
+.nav-ticket-btn > span,
+.nav-ticket-btn > svg {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav-ticket-btn:hover > span,
+.nav-ticket-btn:hover > svg {
+  transform: translateX(3px);
 }
 
 .nav-ticket-btn .nav-count {
@@ -1707,7 +1732,6 @@
 }
 
 .chip-mini:hover {
-  transform: translateY(-1.5px);
   box-shadow: 2px 2px 0 var(--shadow-btn-ink);
 }
 
@@ -1730,23 +1754,32 @@
   transform: scale(0.92);
 }
 
-/* Tarjetas de boletos y comandas con respuesta táctil y hover */
+/* Tarjetas de boletos y comandas con respuesta táctil y hover sin quedarse pegadas */
 .ticket-order-card,
 .comanda-card {
+  position: relative;
   transition:
     transform 0.22s ease,
     box-shadow 0.22s ease,
     border-color 0.22s ease;
 }
 
-.ticket-order-card:hover,
-.ticket-order-card:active,
-.ticket-order-card:focus-within,
-.comanda-card:hover,
-.comanda-card:active,
-.comanda-card:focus-within {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(20, 20, 19, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .ticket-order-card:hover,
+  .ticket-order-card:has(:focus-visible),
+  .comanda-card:hover,
+  .comanda-card:has(:focus-visible) {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(20, 20, 19, 0.14);
+  }
+}
+
+@media (hover: none) {
+  .ticket-order-card:active,
+  .comanda-card:active {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(20, 20, 19, 0.14);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

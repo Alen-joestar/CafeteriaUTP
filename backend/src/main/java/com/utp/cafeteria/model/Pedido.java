@@ -1,5 +1,6 @@
 package com.utp.cafeteria.model;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,6 +67,16 @@ public class Pedido {
     private String incidenciaRespuesta;
     @Column(length = 40)
     private String incidenciaFecha;
+    @Column
+    private LocalDateTime fechaCreacion;
+    @Column
+    private LocalDateTime fechaPreparacion;
+    @Column
+    private LocalDateTime fechaListo;
+    @Column
+    private LocalDateTime fechaEntrega;
+    @Column
+    private LocalDateTime fechaCancelacion;
 
     public Pedido() {
     }
@@ -298,5 +309,45 @@ public class Pedido {
 
     public void setIncidenciaFecha(String incidenciaFecha) {
         this.incidenciaFecha = incidenciaFecha;
+    }
+
+    public LocalDateTime getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(LocalDateTime fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public LocalDateTime getFechaPreparacion() {
+        return fechaPreparacion;
+    }
+
+    public void setFechaPreparacion(LocalDateTime fechaPreparacion) {
+        this.fechaPreparacion = fechaPreparacion;
+    }
+
+    public LocalDateTime getFechaListo() {
+        return fechaListo;
+    }
+
+    public void setFechaListo(LocalDateTime fechaListo) {
+        this.fechaListo = fechaListo;
+    }
+
+    public LocalDateTime getFechaEntrega() {
+        return fechaEntrega;
+    }
+
+    public void setFechaEntrega(LocalDateTime fechaEntrega) {
+        this.fechaEntrega = fechaEntrega;
+    }
+
+    public LocalDateTime getFechaCancelacion() {
+        return fechaCancelacion;
+    }
+
+    public void setFechaCancelacion(LocalDateTime fechaCancelacion) {
+        this.fechaCancelacion = fechaCancelacion;
     }
 }

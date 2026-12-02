@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, ViewEncapsulation, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { CafeteriaStore } from '../../state/cafeteria.store';
 
 @Component({
   selector: 'app-mis-pedidos',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   encapsulation: ViewEncapsulation.None,
   template: `
     <section>
@@ -346,6 +347,123 @@ import { CafeteriaStore } from '../../state/cafeteria.store';
                 }}
               </span>
             </button>
+          </div>
+        }
+      </div>
+
+      <!-- Mesa de Ayuda ITIL 4 del Estudiante: Incidentes P1-P4 y Solicitudes de Servicio -->
+      <div style="margin-top: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <h3>Mesa de Ayuda ITIL · Mis Incidentes y Solicitudes ({{ store.incidenciasItil().length }})</h3>
+            <p style="color: var(--muted); font-size: 0.8rem;">
+              Registra una solicitud de servicio (boleta/factura, reserva grupal, sugerencia) o reporta un incidente con prioridad automática.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="action-pill"
+            (click)="store.mostrarFormSolicitudServicio.set(!store.mostrarFormSolicitudServicio())"
+          >
+            <span>{{ store.mostrarFormSolicitudServicio() ? 'Cerrar formulario' : '+ Nuevo Ticket ITIL' }}</span>
+          </button>
+        </div>
+
+        @if (store.mostrarFormSolicitudServicio()) {
+          <article class="ticket-order-card" style="margin-bottom: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+              <div>
+                <label class="font-mono" style="font-size: 0.72rem; display: block; margin-bottom: 4px;">Categoría ITIL</label>
+                <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.formTicketCategoria">
+                  <option value="SOLICITUD_SERVICIO">Solicitud de Servicio</option>
+                  <option value="INCIDENTE">Incidente (Fallo del Servicio)</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-mono" style="font-size: 0.72rem; display: block; margin-bottom: 4px;">Tipo</label>
+                <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.formTicketTipo">
+                  @if (store.formTicketCategoria === 'SOLICITUD_SERVICIO') {
+                    <option value="SOLICITUD_BOLETA_FACTURA">Boleta / Factura</option>
+                    <option value="RESERVA_GRUPAL">Reserva Grupal / Evento</option>
+                    <option value="SUGERENCIA_MENU">Sugerencia de Plato</option>
+                  } @else {
+                    <option value="DEMORA_EN_BARRA">Demora en Barra</option>
+                    <option value="PEDIDO_INCOMPLETO">Pedido Incompleto / Cremas</option>
+                    <option value="ERROR_DE_COBRO">Error de Cobro / Pago</option>
+                    <option value="CALIDAD_PRODUCTO">Calidad del Producto</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="font-mono" style="font-size: 0.72rem; display: block; margin-bottom: 4px;">Impacto</label>
+                <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.formTicketImpacto">
+                  <option value="ALTO">Alto</option>
+                  <option value="MEDIO">Medio</option>
+                  <option value="BAJO">Bajo</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-mono" style="font-size: 0.72rem; display: block; margin-bottom: 4px;">Urgencia</label>
+                <select class="receipt-input" style="margin-bottom: 0;" [(ngModel)]="store.formTicketUrgencia">
+                  <option value="ALTA">Alta</option>
+                  <option value="MEDIA">Media</option>
+                  <option value="BAJA">Baja</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input
+                type="text"
+                class="receipt-input"
+                style="flex: 1; min-width: 220px; margin-bottom: 0;"
+                placeholder="Describe brevemente tu solicitud o incidente..."
+                [(ngModel)]="store.formTicketDetalle"
+              />
+              <button type="button" class="action-pill green" (click)="store.enviarTicketItilEstudiante()">
+                <span>Enviar Ticket</span>
+              </button>
+            </div>
+          </article>
+        }
+
+        @if (store.incidenciasItil().length > 0) {
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            @for (tk of store.incidenciasItil(); track tk.id) {
+              <article class="ticket-order-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+                  <strong class="font-mono">
+                    {{ tk.codigo }} · {{ tk.tipo }}
+                    @if (tk.codigoPedido) {
+                      (Boleto #{{ tk.codigoPedido }})
+                    }
+                  </strong>
+                  <div style="display: flex; gap: 6px;">
+                    <span
+                      class="ready-code"
+                      [style.background]="tk.prioridad === 'P1' ? 'var(--utp-red)' : tk.prioridad === 'P2' ? 'var(--amber)' : 'var(--ink)'"
+                      [style.color]="tk.prioridad === 'P3' || tk.prioridad === 'P4' ? 'var(--surface)' : '#ffffff'"
+                    >
+                      {{ tk.prioridad }} · SLA {{ tk.slaObjetivoMin }}m
+                    </span>
+                    <span
+                      class="ready-code"
+                      [style.background]="tk.estado === 'RESUELTA' || tk.estado === 'CERRADA' ? 'var(--green)' : 'var(--amber)'"
+                    >
+                      {{ tk.estado }}
+                    </span>
+                  </div>
+                </div>
+                <p class="font-mono" style="font-size: 0.78rem; color: var(--ink); margin-bottom: 6px;">
+                  "{{ tk.detalle }}"
+                </p>
+                @if (tk.respuesta) {
+                  <p class="font-mono" style="font-size: 0.76rem; background: var(--green-soft); color: var(--green-ink); padding: 6px 10px;">
+                    <strong>Respuesta Cafetería:</strong> {{ tk.respuesta }}
+                  </p>
+                }
+              </article>
+            }
           </div>
         }
       </div>

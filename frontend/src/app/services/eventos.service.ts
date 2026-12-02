@@ -6,7 +6,8 @@ export type TipoEventoSse =
   | 'pedido-creado'
   | 'pedido-actualizado'
   | 'cocina-cambiada'
-  | 'productos-cambiados';
+  | 'productos-cambiados'
+  | 'incidencia-actualizada';
 
 export interface EventoSse {
   tipo: TipoEventoSse;
@@ -15,7 +16,7 @@ export interface EventoSse {
 
 @Injectable({ providedIn: 'root' })
 export class EventosService {
-  private readonly streamUrl = 'http://localhost:8080/api/eventos';
+  private readonly streamUrl = '/api/eventos';
   private eventSource: EventSource | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -39,7 +40,8 @@ export class EventosService {
         'pedido-creado',
         'pedido-actualizado',
         'cocina-cambiada',
-        'productos-cambiados'
+        'productos-cambiados',
+        'incidencia-actualizada'
       ];
 
       for (const tipo of tipos) {

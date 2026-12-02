@@ -152,3 +152,82 @@ export interface ArqueoCajaResponse {
   totalCalificaciones?: number;
   topPlatos?: { nombre: string; cantidad: number; recaudado: number }[];
 }
+
+export interface IncidenciaItil {
+  id: number;
+  codigo: string;
+  pedidoId?: number | null;
+  codigoPedido?: string | null;
+  reportanteId: number;
+  nombreReportante?: string;
+  codigoReportante?: string;
+  problemaId?: number | null;
+  codigoProblema?: string | null;
+  workaroundSugerido?: string | null;
+  categoriaTicket: 'INCIDENTE' | 'SOLICITUD_SERVICIO' | string;
+  tipo: string;
+  detalle: string;
+  impacto: 'ALTO' | 'MEDIO' | 'BAJO' | string;
+  urgencia: 'ALTA' | 'MEDIA' | 'BAJA' | string;
+  prioridad: 'P1' | 'P2' | 'P3' | 'P4' | string;
+  estado: 'ABIERTA' | 'EN_INVESTIGACION' | 'ESCALADA' | 'RESUELTA' | 'CERRADA' | string;
+  respuesta?: string | null;
+  slaObjetivoMin: number;
+  fechaCreacion: string;
+  fechaResolucion?: string | null;
+  mttrMinutos?: number | null;
+  slaCumplido?: boolean | null;
+}
+
+export interface ProblemaKedb {
+  id: number;
+  codigo: string;
+  titulo: string;
+  tipoIncidenteRelacionado: string;
+  causaRaiz?: string;
+  workaround: string;
+  estado: 'ABIERTO' | 'ERROR_CONOCIDO' | 'RESUELTO' | string;
+  fechaCreacion: string;
+}
+
+export interface MetricasSlmResponse {
+  desde: string;
+  hasta: string;
+  metaSlaPreparacionMin: number;
+  totalPedidos: number;
+  pedidosEntregados: number;
+  pedidosCancelados: number;
+  pedidosMedidosSla: number;
+  slaPreparacionPct: number;
+  tiempoPromedioCocinaMin: number;
+  leadTimePromedioMin: number;
+  tasaCancelacionPct: number;
+  csatPromedio: number;
+  totalCalificaciones: number;
+  disponibilidadServicioPct: number;
+  totalTickets: number;
+  ticketsAbiertos: number;
+  ticketsResueltos: number;
+  mttrPromedioMin: number;
+  slaIncidentesPct: number;
+  ticketsPorPrioridad: Record<string, { total: number; resueltos: number; cumplenSla: number }>;
+}
+
+export interface AuditoriaEventoItem {
+  id: number;
+  fecha: string;
+  usuarioCodigo: string;
+  entidad: string;
+  entidadId?: number | null;
+  accion: string;
+  detalle?: string;
+}
+
+export interface AuditoriaPaginadaResponse {
+  content: AuditoriaEventoItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasMore: boolean;
+}

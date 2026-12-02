@@ -15,15 +15,27 @@ public class ProductoService {
 
     private final ProductoRepository repository;
     private final EventoService eventos;
+    private final AuditoriaService auditoria;
 
     public ProductoService(ProductoRepository repository) {
-        this(repository, null);
+        this(repository, null, null);
+    }
+
+    public ProductoService(ProductoRepository repository, EventoService eventos) {
+        this(repository, eventos, null);
     }
 
     @Autowired
-    public ProductoService(ProductoRepository repository, EventoService eventos) {
+    public ProductoService(ProductoRepository repository, EventoService eventos, AuditoriaService auditoria) {
         this.repository = repository;
         this.eventos = eventos;
+        this.auditoria = auditoria;
+    }
+
+    private void auditar(Long id, String accion, String detalle) {
+        if (auditoria != null) {
+            auditoria.registrar("PRODUCTO", id, accion, detalle);
+        }
     }
 
     private void notificarCambioProductos() {
@@ -50,6 +62,7 @@ public class ProductoService {
             producto.setDisponible(false);
         }
         Producto guardado = repository.save(producto);
+        auditar(guardado.getId(), "CREAR", "Nuevo producto '" + guardado.getNombre() + "' (S/ " + guardado.getPrecio() + ", stock: " + guardado.getStock() + ")");
         notificarCambioProductos();
         return guardado;
     }
@@ -60,6 +73,8 @@ public class ProductoService {
             return null;
         }
         validar(datos);
+        Double precioAnterior = existente.getPrecio();
+        Integer stockAnterior = existente.getStock();
         existente.setNombre(datos.getNombre());
         existente.setDescripcion(datos.getDescripcion());
         existente.setPrecio(datos.getPrecio());
@@ -67,7 +82,6 @@ public class ProductoService {
         if (datos.getImagenUrl() != null) {
             existente.setImagenUrl(datos.getImagenUrl());
         }
-        Integer stockAnterior = existente.getStock();
         if (datos.getStock() != null) {
             existente.setStock(datos.getStock());
         }
@@ -81,26 +95,34 @@ public class ProductoService {
             existente.setDisponible(false);
         }
         Producto actualizado = repository.save(existente);
+        auditar(actualizado.getId(), "ACTUALIZAR",
+                "Producto '" + actualizado.getNombre() + "' · Precio: S/ " + precioAnterior + " -> S/ " + actualizado.getPrecio()
+                        + " · Stock: " + stockAnterior + " -> " + actualizado.getStock());
         notificarCambioProductos();
         return actualizado;
     }
 
     public boolean eliminar(Long id) {
-        if (!repository.existsById(id)) return false;
+        Producto existente = buscarPorId(id);
+        if (existente == null) return false;
         repository.deleteById(id);
+        auditar(id, "ELIMINAR", "Producto eliminado: " + existente.getNombre());
         notificarCambioProductos();
         return true;
     }
 
     public List<Producto> reabastecerStockCritico() {
         List<Producto> todos = repository.findAll();
+        int reabastecidos = 0;
         for (Producto p : todos) {
             if (p.getStock() == null || p.getStock() <= 5 || !Boolean.TRUE.equals(p.getDisponible())) {
                 p.setStock(20);
                 p.setDisponible(true);
                 repository.save(p);
+                reabastecidos++;
             }
         }
+        auditar(null, "REABASTECER_STOCK", "Reabastecimiento masivo de stock crítico (" + reabastecidos + " productos a 20u)");
         notificarCambioProductos();
         return repository.findAll();
     }

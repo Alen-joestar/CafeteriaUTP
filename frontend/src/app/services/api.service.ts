@@ -3,12 +3,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   ArqueoCajaResponse,
+  AuditoriaPaginadaResponse,
   ExtraCatalogo,
   HistorialPaginadoResponse,
+  IncidenciaItil,
   KardexProductoResponse,
   LoginResponse,
+  MetricasSlmResponse,
   Pedido,
   PreferenciaUsuarioResponse,
+  ProblemaKedb,
   Producto,
   ResumenClienteResponse,
   SolicitudPedidoDTO,
@@ -18,7 +22,15 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api';
+  private readonly baseUrl = '/api';
+
+  // Pagos autorizados (firma HMAC en servidor)
+  autorizarPago(metodoPago: string, monto: number): Observable<{ referenciaPago: string; metodoPago: string; estado: string }> {
+    return this.http.post<{ referenciaPago: string; metodoPago: string; estado: string }>(
+      `${this.baseUrl}/pagos/autorizar`,
+      { metodoPago, monto }
+    );
+  }
 
   // Auth
   login(identificador: string, password: string): Observable<LoginResponse> {
@@ -203,5 +215,69 @@ export class ApiService {
 
   eliminarUsuario(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/usuarios/${id}`);
+  }
+
+  // ITIL 4: SLM, Incidentes P1-P4, Problemas KEDB y Auditoría
+  obtenerMetricasItil(desde?: string, hasta?: string): Observable<MetricasSlmResponse> {
+    let params = new HttpParams();
+    if (desde) params = params.set('desde', desde);
+    if (hasta) params = params.set('hasta', hasta);
+    return this.http.get<MetricasSlmResponse>(`${this.baseUrl}/itil/metricas`, { params });
+  }
+
+  listarIncidenciasItil(filtros?: {
+    categoria?: string;
+    estado?: string;
+    prioridad?: string;
+  }): Observable<IncidenciaItil[]> {
+    let params = new HttpParams();
+    if (filtros?.categoria && filtros.categoria !== 'TODOS') params = params.set('categoria', filtros.categoria);
+    if (filtros?.estado && filtros.estado !== 'TODOS') params = params.set('estado', filtros.estado);
+    if (filtros?.prioridad && filtros.prioridad !== 'TODOS') params = params.set('prioridad', filtros.prioridad);
+    return this.http.get<IncidenciaItil[]>(`${this.baseUrl}/itil/incidencias`, { params });
+  }
+
+  crearIncidenciaItil(datos: {
+    pedidoId?: number | null;
+    categoriaTicket: 'INCIDENTE' | 'SOLICITUD_SERVICIO';
+    tipo: string;
+    detalle: string;
+    impacto: string;
+    urgencia: string;
+  }): Observable<IncidenciaItil> {
+    return this.http.post<IncidenciaItil>(`${this.baseUrl}/itil/incidencias`, datos);
+  }
+
+  actualizarIncidenciaItil(
+    id: number,
+    cambios: { estado?: string; respuesta?: string; problemaId?: number | null }
+  ): Observable<IncidenciaItil> {
+    return this.http.patch<IncidenciaItil>(`${this.baseUrl}/itil/incidencias/${id}`, cambios);
+  }
+
+  listarProblemasKedb(): Observable<ProblemaKedb[]> {
+    return this.http.get<ProblemaKedb[]>(`${this.baseUrl}/itil/problemas`);
+  }
+
+  crearProblemaKedb(datos: {
+    titulo: string;
+    tipoIncidenteRelacionado: string;
+    causaRaiz: string;
+    workaround: string;
+  }): Observable<ProblemaKedb> {
+    return this.http.post<ProblemaKedb>(`${this.baseUrl}/itil/problemas`, datos);
+  }
+
+  actualizarProblemaKedb(
+    id: number,
+    cambios: { estado?: string; causaRaiz?: string; workaround?: string }
+  ): Observable<ProblemaKedb> {
+    return this.http.patch<ProblemaKedb>(`${this.baseUrl}/itil/problemas/${id}`, cambios);
+  }
+
+  listarAuditoriaItil(page = 0, size = 20, entidad?: string): Observable<AuditoriaPaginadaResponse> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (entidad && entidad !== 'TODOS') params = params.set('entidad', entidad);
+    return this.http.get<AuditoriaPaginadaResponse>(`${this.baseUrl}/itil/auditoria`, { params });
   }
 }
