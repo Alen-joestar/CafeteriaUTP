@@ -1,0 +1,44 @@
+projects:
+  - name: CafeteriaUtp
+    environments:
+      - name: Production
+        services:
+          - type: web
+            name: cafeteriautp-backend
+            runtime: docker
+            rootDir: backend
+            dockerfilePath: ./Dockerfile
+            region: virginia
+            plan: free
+            healthCheckPath: /api/productos
+            envVars:
+              - key: SPRING_DATASOURCE_URL
+                sync: false
+              - key: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+                value: org.postgresql.Driver
+              - key: DB_USERNAME
+                sync: false
+              - key: MYSQL_PASSWORD
+                sync: false
+              - key: JWT_SECRET
+                generateValue: true
+              - key: CAFETERIA_ADMIN_PASSWORD
+                value: CafeAdmin2026
+              - key: APP_CORS_ORIGINS
+                value: https://cafeteriautp.onrender.com
+              - key: TZ
+                value: America/Lima
+
+          - type: web
+            name: CafeteriaUtp
+            runtime: docker
+            rootDir: frontend
+            dockerfilePath: ./Dockerfile
+            region: virginia
+            plan: free
+            envVars:
+              - key: BACKEND_HOSTPORT
+                fromService:
+                  type: web
+                  name: cafeteriautp-backend
+                  property: hostport
