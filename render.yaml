@@ -25,7 +25,7 @@ projects:
               - key: CAFETERIA_ADMIN_PASSWORD
                 value: CafeAdmin2026
               - key: APP_CORS_ORIGINS
-                value: https://cafeteriautp.onrender.com
+                value: https://cafeteriautp-1yjy.onrender.com,https://cafeteriautp.onrender.com
               - key: TZ
                 value: America/Lima
 
@@ -37,8 +37,5 @@ projects:
             region: virginia
             plan: free
             envVars:
-              - key: BACKEND_HOSTPORT
-                fromService:
-                  type: web
-                  name: cafeteriautp-backend
-                  property: hostport
+              - key: BACKEND_URL
+                value: https://cafeteriautp-backend-1yjy.onrender.com
